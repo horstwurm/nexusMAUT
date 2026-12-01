@@ -5,7 +5,7 @@ import { HttpError, NO_STORE, parseId, readJson, route } from "@/lib/server/http
 import { assertAction, feedbackOptionsOf, toStep } from "@/lib/server/journeys";
 import { journeyStepInput } from "@/lib/server/schemas";
 
-// PUT    /api/journeys/ID/steps/SID { actionId, content? } – change (admins)
+// PUT    /api/journeys/ID/steps/SID { actionId, content?, feedbackHandlingByNexus? } – change (admins; omitted flag = kept)
 // PATCH  /api/journeys/ID/steps/SID { sort } – reorder (admins)
 // DELETE /api/journeys/ID/steps/SID (admins) – with its feedback options
 
@@ -27,7 +27,14 @@ export const PUT = route(async (req: Request, ctx: Ctx) => {
   if (!actionId.equals(before.actionId)) await assertAction(actionId);
   const doc = await journeySteps.findOneAndUpdate(
     filter,
-    { $set: { actionId, content: input.content, updatedAt: new Date() } },
+    {
+      $set: {
+        actionId,
+        content: input.content,
+        ...(input.feedbackHandlingByNexus === undefined ? {} : { feedbackHandlingByNexus: input.feedbackHandlingByNexus }),
+        updatedAt: new Date(),
+      },
+    },
     { returnDocument: "after" },
   );
   if (!doc) throw new HttpError(404, "Nicht gefunden");

@@ -24,6 +24,13 @@ Marketing-Automation für die nexus-Anwendungen – live auf <https://nexus-maut
 - **Kunden Journeys** begleiten jeden Kunden: Status pro Schritt (Vorschlag, Bereit zur
   Ausführung, Ausgesetzt, Erledigt, Übersprungen), «Daten prüfen», Kundenfeedback,
   **«Ausführen»** sendet die bereiten Schritte an das System der Aktion.
+- **Feedback direkt vom Kunden:** pro Journey-Schritt «Feedback durch nexus verarbeiten» – sonst
+  verarbeitet das Zielsystem das Feedback. Ist es an, hat jeder Schritt einer Kunden Journey einen
+  signierten Link auf eine öffentliche Seite (ohne Anmeldung): Inhalt, Antwortmöglichkeiten als
+  Knöpfe, Kommentar, Bewertung 1–5 und «Feedback senden». «Schritt testen» zeigt die
+  Antwortmöglichkeiten als Vorschau.
+- **Branding** (Administration): Firmenname, Schrift, Kopf- und Fusszeile, Primär- und
+  Sekundärfarbe – mit Live-Vorschau; die Feedback-Seite erscheint in diesem Branding.
 - **Events**: Ereignisse mit Trigger-Service, Aktualisierung, ID-Bezug (Kunde, Position
   oder Transaktion) und Event-Journey; «Service jetzt aufrufen» zeigt den letzten Aufruf,
   «Journeys starten» startet die Journey für die genannten Kunden. Im Mock-Modus liefert der
@@ -91,10 +98,13 @@ Für nexusIdentity dort eine *vertrauliche* Anwendung anlegen mit Redirect-URI
   `Authorization: Bearer nxm_…` – den API-Schlüssel der Aktion erzeugt ein Admin unter
   **Administration → Aktionen** (wird nur einmal angezeigt). Ein Schlüssel gilt nur für
   Schritte seiner Aktion.
+- **Feedback-Seite für Kunden:** bei Schritten mit «Feedback durch nexus verarbeiten»
+  `/feedback/<token>` (Link in den Kunden Journeys); das Formular sendet `POST /api/feedback/<token>`
+  ohne Anmeldung. Ein Feedback pro Schritt, erneutes Senden ersetzt es.
 
 ## Verkaufspräsentation
 
-[`nexusMAUT-Uebersicht.pptx`](nexusMAUT-Uebersicht.pptx) – 21 Folien auf Deutsch, erzeugt mit
+[`nexusMAUT-Uebersicht.pptx`](nexusMAUT-Uebersicht.pptx) – 22 Folien auf Deutsch, erzeugt mit
 `node scripts/deck/build-deck.cjs`. Die Screenshots stammen aus einer Demo-Datenbank mit
 fiktiven Kunden, nie aus den produktiven Daten (Ablauf in [CLAUDE.md](CLAUDE.md)).
 

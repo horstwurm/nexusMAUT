@@ -1,6 +1,7 @@
 import "server-only";
 import { ObjectId } from "mongodb";
 import type { CustomerFeedbackView, CustomerJourneyStepView, CustomerJourneyView } from "@/lib/types";
+import { feedbackLink } from "./feedbackLinks";
 import { collections, type CustomerFeedbackDoc, type CustomerJourneyDoc, type CustomerJourneyStepDoc } from "./db";
 import { contentFormatOf } from "@/lib/contentFormats";
 import { isOpenStep, OPEN_STEP_STATUSES } from "@/lib/stepStatus";
@@ -62,12 +63,15 @@ export const toFeedbackView = (f: CustomerFeedbackDoc): CustomerFeedbackView => 
 });
 
 export async function toStepViews(list: CustomerJourneyStepDoc[]): Promise<CustomerJourneyStepView[]> {
-  const { actions, customerFeedbacks, feedbackOptions } = await collections();
-  const [feedbacks, options] = await Promise.all([
+  const { actions, customerFeedbacks, feedbackOptions, journeySteps } = await collections();
+  const stepIds = [...new Map(list.map((s) => [s.stepId.toHexString(), s.stepId])).values()];
+  const [feedbacks, options, templates] = await Promise.all([
     customerFeedbacks.find({ customerJourneyStepId: { $in: list.map((s) => s._id) } }).sort({ createdAt: 1 }).toArray(),
     // the options of the template step (live, not copied: a deleted template step has none)
-    feedbackOptions.find({ stepId: { $in: [...new Map(list.map((s) => [s.stepId.toHexString(), s.stepId])).values()] } }).sort({ sort: 1, createdAt: 1 }).toArray(),
+    feedbackOptions.find({ stepId: { $in: stepIds } }).sort({ sort: 1, createdAt: 1 }).toArray(),
+    journeySteps.find({ _id: { $in: stepIds }, feedbackHandlingByNexus: true }, { projection: { _id: 1 } }).toArray(),
   ]);
+  const byNexus = new Set(templates.map((t) => t._id.toHexString()));
   const actionDocs = await actions.find({ _id: { $in: [...new Set(list.map((s) => s.actionId))] } }, { projection: { name: 1, contentFormat: 1 } }).toArray();
   const names = new Map(actionDocs.map((a) => [a._id.toHexString(), a.name]));
   const formats = new Map(actionDocs.map((a) => [a._id.toHexString(), contentFormatOf(a)]));
@@ -89,6 +93,8 @@ export async function toStepViews(list: CustomerJourneyStepDoc[]): Promise<Custo
     dataCheckedAt: s.dataCheckedAt?.toISOString() ?? null,
     feedbacks: feedbacks.filter((f) => f.customerJourneyStepId.equals(s._id)).map(toFeedbackView),
     feedbackOptions: options.filter((o) => o.stepId.equals(s.stepId)).map(toFeedbackOption),
+    feedbackHandlingByNexus: byNexus.has(s.stepId.toHexString()),
+    feedbackLink: byNexus.has(s.stepId.toHexString()) ? feedbackLink(s._id) : null,
     execution: s.execution
       ? { at: s.execution.at.toISOString(), ok: s.execution.ok, url: s.execution.url, httpStatus: s.execution.httpStatus ?? null, error: s.execution.error ?? null }
       : null,

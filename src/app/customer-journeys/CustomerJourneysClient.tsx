@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
+import { feedbackHandlingText } from "@/lib/feedbackOptions";
 import { StepPreviewResult, type Preview } from "@/app/journeys/StepTestModal";
 import { api, errorText, formatDate } from "@/lib/client";
 import { MeaningBadge } from "@/app/journeys/FeedbackOptionsModal";
@@ -815,6 +816,17 @@ function RunSteps({ runId, onChange }: { runId: string; onChange: (row: Customer
                       API
                     </button>
                   </div>
+                  {s.feedbackOptions.length > 0 && <div className="muted" style={{ marginTop: 6 }}>{feedbackHandlingText(s.feedbackHandlingByNexus)}</div>}
+                  {s.feedbackLink && (
+                    <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: "nowrap", alignItems: "center" }}>
+                      <a className="btn btn-sm btn-primary" href={s.feedbackLink} target="_blank" rel="noopener noreferrer" title="Feedback-Seite des Kunden öffnen">
+                        Feedback
+                      </a>
+                      <a href={s.feedbackLink} target="_blank" rel="noopener noreferrer" className="small" style={{ overflowWrap: "anywhere" }}>
+                        {s.feedbackLink}
+                      </a>
+                    </div>
+                  )}
                 </td>
                 <td className="small" style={{ minWidth: 200, maxWidth: 320 }}>
                   {s.feedbacks.length === 0 && (
@@ -910,7 +922,7 @@ function RunStepTestModal({ runId, customerName, step, onClose }: { runId: strin
         <p className="small muted">Der Inhalt wird mit den aktuellen Daten des Kunden aufbereitet und verwendete Services werden aufgerufen. Der Schritt bleibt unverändert.</p>
         <Notice kind="error">{error}</Notice>
         {busy && !preview && <p className="small muted">Teste …</p>}
-        {preview && <StepPreviewResult preview={preview} />}
+        {preview && <StepPreviewResult preview={preview} feedbackOptions={step.feedbackOptions} feedbackHandlingByNexus={step.feedbackHandlingByNexus} />}
         <div className="actions">
           <button className="btn" disabled={busy} onClick={run}>
             {busy ? "Teste …" : "Erneut testen"}

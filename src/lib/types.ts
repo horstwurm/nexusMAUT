@@ -170,6 +170,8 @@ export type JourneyStepView = {
   actionId: string;
   /** free text (multi-line) */
   content: string;
+  /** the customer's feedback to this step is handled by nexus (default false) */
+  feedbackHandlingByNexus: boolean;
   sort: number;
   updatedAt: string;
   /** relation journeyStepFeedbackOptions, in order */
@@ -240,6 +242,10 @@ export type CustomerJourneyStepView = {
   feedbacks: CustomerFeedbackView[];
   /** the template step's feedback options (current, in order) */
   feedbackOptions: FeedbackOptionView[];
+  /** the template step's `feedbackHandlingByNexus` (current; false when it was deleted) */
+  feedbackHandlingByNexus: boolean;
+  /** the public feedback page of this step (only with feedbackHandlingByNexus) */
+  feedbackLink: string | null;
   /** last «Ausführen» */
   execution: { at: string; ok: boolean; url: string; httpStatus: number | null; error: string | null } | null;
 };
@@ -263,6 +269,19 @@ export type ExecutionResult = {
   /** not processed in this round (time budget) – press «Ausführen» again */
   remaining: number;
   errors: string[];
+};
+
+export type BrandingItemView = {
+  companyName: string;
+  font: string;
+  /** Markdown */
+  header: string;
+  /** Markdown */
+  footer: string;
+  /** #rrggbb */
+  colorPrim: string;
+  colorSec: string;
+  updatedAt: string;
 };
 
 export type TextBlockView = {

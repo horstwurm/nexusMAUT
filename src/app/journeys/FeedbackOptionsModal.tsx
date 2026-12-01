@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Notice } from "@/components/Notice";
 import { api, errorText } from "@/lib/client";
-import { FEEDBACK_MEANINGS, MEANING_INFO, type FeedbackMeaning } from "@/lib/feedbackOptions";
+import { FEEDBACK_MEANINGS, MEANING_INFO, type FeedbackMeaning, feedbackHandlingText } from "@/lib/feedbackOptions";
 import type { FeedbackOptionView } from "@/lib/types";
 
 type Draft = { id: string | null; option: string; meaning: FeedbackMeaning };
@@ -18,12 +18,15 @@ export function FeedbackOptionsModal({
   base,
   title,
   initial,
+  feedbackHandlingByNexus = false,
   onClose,
 }: {
   /** …/steps/SID/feedback-options */
   base: string;
   title: string;
   initial: FeedbackOptionView[];
+  /** the step's flag – shown as a remark */
+  feedbackHandlingByNexus?: boolean;
   onClose: (options: FeedbackOptionView[]) => void;
 }) {
   const [list, setList] = useState(initial);
@@ -59,9 +62,13 @@ export function FeedbackOptionsModal({
 
   return (
     <div className="modal-back" onClick={close}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal modal-wide" style={{ maxWidth: 980 }} onClick={(e) => e.stopPropagation()}>
         <h2>Feedback-Optionen</h2>
         <p className="small muted">{title} – die Antworten, die ein Kunde auf diesen Schritt geben kann, jede mit ihrer Bedeutung.</p>
+        <p className="small">
+          <span className={`badge ${feedbackHandlingByNexus ? "badge-accent" : ""}`}>{feedbackHandlingText(feedbackHandlingByNexus)}</span>{" "}
+          <span className="muted">Einstellbar im Schritt («Feedback durch nexus verarbeiten»).</span>
+        </p>
         <Notice kind="error">{error}</Notice>
 
         {list.length === 0 ? (

@@ -258,6 +258,8 @@ export type JourneyStepDoc = {
   actionId: ObjectId;
   /** free text (multi-line) */
   content: string;
+  /** the customer's feedback to this step is handled by nexus (missing = false – steps from before 2026-12-01) */
+  feedbackHandlingByNexus?: boolean;
   sort: number;
   createdAt: Date;
   updatedAt: Date;
@@ -458,6 +460,22 @@ export type TextBlockDoc = {
   category: string;
   /** Markdown with placeholders and conditions; no other block */
   content: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/**
+ * The branding (Admin → Branding, src/lib/branding.ts) – one document, `_id: "branding"`: company name, font,
+ * header and footer (Markdown), primary and secondary colour (#rrggbb).
+ */
+export type BrandingItemDoc = {
+  _id: "branding";
+  companyName: string;
+  font: string;
+  header: string;
+  footer: string;
+  colorPrim: string;
+  colorSec: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -771,6 +789,7 @@ function collectionsOf(db: Db) {
     actionAttributes: db.collection<ActionAttributeDoc>("actionAttributes"),
     events: db.collection<EventDoc>("events"),
     textBlocks: db.collection<TextBlockDoc>("textBlocks"),
+    brandingItems: db.collection<BrandingItemDoc>("brandingItems"),
     changeLogs: db.collection<ChangeLogDoc>("changeLogs"),
     journeys: db.collection<JourneyDoc>("journeys"),
     journeySteps: db.collection<JourneyStepDoc>("journeySteps"),

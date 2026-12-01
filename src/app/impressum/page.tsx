@@ -136,7 +136,8 @@ export default function ImpressumPage() {
           <li>
             <strong>Kundendaten:</strong> was die nutzende Organisation über ihre Kunden erfasst – Name, Geburtsdatum,
             Kundenattribute, Produkte, Positionen, Transaktionen, Kommunikationspräferenzen, KundenJourneys mit den aufbereiteten
-            Inhalten und die Feedbacks der Kunden.
+            Inhalten und die Feedbacks der Kunden – auch solche, die Kunden selbst über einen Feedback-Link abgeben (dabei
+            werden keine Cookies gesetzt).
           </li>
           <li>
             <strong>Sitzungen:</strong> pro Anmeldung eine Sitzung mit Ablaufdatum; gespeichert wird nur ein Hash des

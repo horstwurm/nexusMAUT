@@ -134,8 +134,8 @@ await rule("Top-Bonität", "Bonitätsstufe A aus der Bonitätsprüfung", "all", 
 // ---- journeys with steps and feedback options ----
 const journey = async (name, description, steps, journeyType = "campaign") => {
   const id = (await call("/api/journeys", { body: { name, description, journeyType } })).json.id;
-  for (const [actionId, content, options] of steps) {
-    const sid = (await call(`/api/journeys/${id}/steps`, { body: { actionId, content } })).json.id;
+  for (const [actionId, content, options, feedbackHandlingByNexus = false] of steps) {
+    const sid = (await call(`/api/journeys/${id}/steps`, { body: { actionId, content, feedbackHandlingByNexus } })).json.id;
     for (const [option, meaning] of options) await call(`/api/journeys/${id}/steps/${sid}/feedback-options`, { body: { option, meaning } });
   }
   return id;
@@ -148,7 +148,13 @@ const willkommen = await journey("Willkommen Neukunden", "Begrüssung, erster Ko
     [["Rückmeldung erhalten", "INTEREST"], ["Kein Interesse", "NO_INTEREST"]],
   ],
   [anruf, "Anruf bei {{Kunde.Vorname}} {{Kunde.Nachname}} ({{Kunde.Alter}} Jahre): Fragen zum Start klären, Kreditkarte und Sparkonto anbieten. Bonität: {{Kunde.Bonität}}.", OPTS_CALL],
-  [termin, "{{Kunde.Anrede}} {{Kunde.Nachname}}, wir laden Sie zu einem kostenlosen Finanz-Check ein – 30 Minuten, bei Ihnen oder online.", [["Termin gebucht", "LEAD"], ["Später", "NO_INTEREST_NOW"], ["Abgelehnt", "NO_INTEREST"]]],
+  // the customer answers on the feedback page (Feedback durch nexus verarbeiten)
+  [
+    termin,
+    "{{Kunde.Anrede}} {{Kunde.Nachname}}, wir laden Sie zu einem **kostenlosen Finanz-Check** ein – 30 Minuten, bei Ihnen oder online.\n\nPassen Ihnen die kommenden Wochen? Geben Sie uns kurz Bescheid.",
+    [["Termin gebucht", "LEAD"], ["Später", "NO_INTEREST_NOW"], ["Abgelehnt", "NO_INTEREST"]],
+    true,
+  ],
 ]);
 const anlage = await journey("Anlageberatung für Sparer", "Sparerinnen und Sparern den Einstieg ins Anlegen zeigen", [
   [anruf, "Anruf bei {{Kunde.Vorname}} {{Kunde.Nachname}}: Sparkonto {{Position.sparkonto.IBAN}}, Zinssatz {{Position.sparkonto.Zinssatz %}} % – Fondssparplan vorstellen.", OPTS_CALL],
@@ -163,6 +169,19 @@ const hypoJourney = await journey("Hypothek verlängern", "Kundinnen und Kunden 
   [anruf, "Anruf bei {{Kunde.Anrede}} {{Kunde.Nachname}}: Die Hypothek läuft bald ab – Verlängerung und Zinsabsicherung besprechen.", OPTS_CALL],
   [termin, "Einladung zur Hypothekarberatung für {{Kunde.Anrede}} {{Kunde.Nachname}}.", [["Termin gebucht", "LEAD"], ["Offerte gewünscht", "CHANCE"], ["Kein Interesse", "NO_INTEREST"]]],
 ], "event");
+
+// ---- branding (the feedback page's look) ----
+await call("/api/settings/branding", {
+  method: "PUT",
+  body: {
+    companyName: "Musterbank",
+    font: "Georgia",
+    header: "**Musterbank** · Ihr Kundencenter",
+    footer: "Musterbank · Musterstrasse 1 · 8000 Zürich · [www.musterbank.example](https://www.musterbank.example)",
+    colorPrim: "#1F4E79",
+    colorSec: "#EAF1F8",
+  },
+});
 
 // ---- KundenJourneys ----
 await call("/api/customer-journeys", { body: { journeyId: willkommen, ruleId: jung } });
@@ -188,6 +207,13 @@ for (const [i, r] of wRuns.entries()) {
     await feedback(r.id, steps[1].id, f, rating, c);
   } else if (i < 14) await setStatus(r.id, steps[1].id, "ready");
   if (i < 3) await setStatus(r.id, steps[2].id, "done");
+  // answers from the feedback page (public, no login)
+  if (i < 3) {
+    const token = steps[2].feedbackLink.split("/feedback/")[1];
+    const [f, rating, c] = [["Termin gebucht", 5, "Gerne am Abend"], ["Später", 3, "Nach den Ferien"], ["Termin gebucht", 4, ""]][i];
+    const res = await fetch(`${B}/api/feedback/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ feedback: f, feedbackRating: rating, feedbackComment: c }) });
+    if (!res.ok) throw new Error(`feedback page → ${res.status}`);
+  }
   if (i === 3) await setStatus(r.id, steps[2].id, "suspended");
   if (i >= 14 && i < 20) await setStatus(r.id, steps[0].id, "ready");
 }

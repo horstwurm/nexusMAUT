@@ -10,11 +10,13 @@ import { collections } from "@/lib/server/db";
 import { domainValues, toAdminDomainValue, toTypeAttribute } from "@/lib/server/domains";
 import { listEvents } from "@/lib/server/events";
 import { listTextBlocks } from "@/lib/server/textBlocks";
+import { getBranding } from "@/lib/server/branding";
 import { listJourneys } from "@/lib/server/journeys";
 import { mailSettingsView } from "@/lib/server/mailSettings";
 import { listServices } from "@/lib/server/services";
 import { ActionsAdmin } from "./ActionsAdmin";
 import { AuthAdmin } from "./AuthAdmin";
+import { BrandingAdmin } from "./BrandingAdmin";
 import { AdminTabs } from "./AdminTabs";
 import { CustomerAttributesAdmin } from "./CustomerAttributesAdmin";
 import { DataManagementAdmin } from "./DataManagementAdmin";
@@ -35,7 +37,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   // Journeys moved to its own page in the top bar
   if (tab === "journeys") redirect("/journeys");
   const { customerAttributes, users } = await collections();
-  const [customerAttrs, actions, productTypes, comPrefs, mail, serviceTypes, services, auth, events, journeys, textBlocks] = await Promise.all([
+  const [customerAttrs, actions, productTypes, comPrefs, mail, serviceTypes, services, auth, events, journeys, textBlocks, branding] = await Promise.all([
     customerAttributes
       .find()
       .sort({ sort: 1, attribute: 1 })
@@ -51,6 +53,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     listEvents(),
     listJourneys(),
     listTextBlocks(),
+    getBranding(),
   ]);
   const viaIdentity = (u: { _id: string; oidcSub?: string }) => !u._id.startsWith("local_") || Boolean(u.oidcSub);
   const userList = (await users.find().sort({ role: -1, name: 1 }).toArray()).map((u) => ({
@@ -68,7 +71,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <div>
             <h1>Administration</h1>
             <p className="muted" style={{ margin: 0 }}>
-              Kundenattribute, Wertelisten, Aktionen, Textbausteine, Services, Events, Benutzer, Anmeldung, E-Mail-Versand, Data Management und Logfile.
+              Kundenattribute, Wertelisten, Aktionen, Textbausteine, Branding, Services, Events, Benutzer, Anmeldung, E-Mail-Versand, Data Management und Logfile.
             </p>
           </div>
         </div>
@@ -96,6 +99,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             },
             { id: "actions", label: "Aktionen", count: actions.length, content: <ActionsAdmin initial={actions} /> },
             { id: "text-blocks", label: "Textbausteine", count: textBlocks.length, content: <TextBlocksAdmin initial={textBlocks} /> },
+            { id: "branding", label: "Branding", content: <BrandingAdmin initial={branding} /> },
             {
               id: "services",
               label: "Services",

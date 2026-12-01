@@ -7,7 +7,8 @@ import { formatDay } from "@/lib/customers";
 import type { ConditionTrace, Segment } from "@/lib/placeholders";
 import { CharCount, FormattedContent } from "@/components/Formatting";
 import type { ContentRules } from "@/lib/contentFormats";
-import type { Customer, JourneyStepView } from "@/lib/types";
+import { MEANING_INFO, feedbackHandlingText } from "@/lib/feedbackOptions";
+import type { Customer, FeedbackOptionView, JourneyStepView } from "@/lib/types";
 
 export type Preview = {
   customer: { id: string; name: string };
@@ -98,7 +99,7 @@ export function StepTestModal({
           </button>
         </div>
 
-        {preview && <StepPreviewResult preview={preview} />}
+        {preview && <StepPreviewResult preview={preview} feedbackOptions={step?.feedbackOptions} feedbackHandlingByNexus={step?.feedbackHandlingByNexus} />}
 
         <details className="small">
           <summary>Wie werden Platzhalter gefüllt?</summary>
@@ -133,7 +134,15 @@ export function StepTestModal({
 }
 
 /** The rendered content (filled / sample / missing placeholders) and the services called. */
-export function StepPreviewResult({ preview }: { preview: Preview }) {
+export function StepPreviewResult({
+  preview,
+  feedbackOptions = [],
+  feedbackHandlingByNexus = false,
+}: {
+  preview: Preview;
+  feedbackOptions?: FeedbackOptionView[];
+  feedbackHandlingByNexus?: boolean;
+}) {
   const placeholders = preview.segments.filter((s): s is Extract<Segment, { kind: "placeholder" }> => s.kind === "placeholder");
   const missing = placeholders.filter((p) => p.value === null);
   const formatted = preview.rules?.contentFormat === "markdown";
@@ -161,6 +170,7 @@ export function StepPreviewResult({ preview }: { preview: Preview }) {
         {formatted && view === "formatted" ? (
           <div className="step-preview" style={{ whiteSpace: "normal" }}>
             <FormattedContent markdown={text} />
+            <FeedbackButtons options={feedbackOptions} byNexus={feedbackHandlingByNexus} />
           </div>
         ) : (
         <div className="step-preview">
@@ -178,6 +188,7 @@ export function StepPreviewResult({ preview }: { preview: Preview }) {
             ),
           )}
           {!preview.segments.length && <span className="muted">(kein Inhalt)</span>}
+          <FeedbackButtons options={feedbackOptions} byNexus={feedbackHandlingByNexus} />
         </div>
         )}
         {preview.rules && (
@@ -236,5 +247,40 @@ export function StepPreviewResult({ preview }: { preview: Preview }) {
           </div>
         )}
     </>
+  );
+}
+
+/**
+ * The step's feedback options as the customer would see them – buttons below the content.
+ * Only a preview: a click marks the choice, nothing is stored.
+ */
+function FeedbackButtons({ options, byNexus }: { options: FeedbackOptionView[]; byNexus: boolean }) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  if (!options.length) return null;
+  const picked = options.find((o) => o.id === chosen);
+  return (
+    <div className="step-feedback">
+      <div className="row" style={{ gap: 8 }}>
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            className={`btn btn-sm${o.id === chosen ? " btn-primary" : ""}`}
+            title={`Bedeutung: ${MEANING_INFO[o.meaning]?.label ?? o.meaning}`}
+            onClick={() => setChosen(o.id === chosen ? null : o.id)}
+          >
+            {o.option}
+          </button>
+        ))}
+      </div>
+      <div className="small muted" style={{ marginTop: 6 }}>
+        {picked
+          ? `Gewählt: «${picked.option}» – Bedeutung ${MEANING_INFO[picked.meaning]?.label ?? picked.meaning}. Nur Vorschau, es wird kein Feedback gespeichert.`
+          : "Feedback-Optionen des Schritts – im Test wird nichts gespeichert."}
+      </div>
+      <div className="small" style={{ marginTop: 4 }}>
+        <span className={`badge ${byNexus ? "badge-accent" : ""}`}>{feedbackHandlingText(byNexus)}</span>
+      </div>
+    </div>
   );
 }

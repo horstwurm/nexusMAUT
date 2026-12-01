@@ -394,6 +394,17 @@ async function main() {
     s.addNotes("Damit schliesst sich der Kreis: Selektion, Journey, Ausführen – und die Antwort des Kunden landet beim richtigen Schritt.");
   }
   {
+    const s = content("Kunden Journeys", "04 · Kunden Journeys", "Feedback direkt vom Kunden – in Ihrem Branding", "Pro Schritt wählbar: Das Zielsystem verarbeitet das Feedback – oder der Kunde antwortet selbst auf einer Seite von nexusMAUT.");
+    shot(s, "mau-feedback-page.png", { x: 0.6, y: 2.15, w: 5.9, h: 4.75 }, { caption: "Die Feedback-Seite des Kunden – ohne Anmeldung, im Branding" });
+    shot(s, "mau-branding.png", { x: 6.85, y: 2.15, w: 5.9, h: 2.55 }, { caption: "Administration → Branding: Schrift, Farben, Kopf- und Fusszeile" });
+    await features(s, [
+      ["message", "Antwort per Knopf, Kommentar und 1–5 Sterne – landet direkt beim Schritt"],
+      ["lock", "Signierter Link pro Schritt, nicht erratbar; erlischt bei Abbruch"],
+      ["steps", "Schalter «Feedback durch nexus verarbeiten» pro Journey-Schritt"],
+    ], { x: 6.85, y: 5.0, w: 5.9, rowH: 0.62, size: 13.5 });
+    s.addNotes("Der Link steht in den Kunden Journeys beim Schritt – das ausführende System kann ihn dem Kunden schicken. Sendet der Kunde erneut, ersetzt das sein früheres Feedback.");
+  }
+  {
     const s = content("Kunden Journeys", "04 · Kunden Journeys", "Events: Journeys aus Ereignissen", "Ein Trigger-Service meldet, wen es betrifft – etwa auslaufende Hypotheken. Ein Klick startet die passende Journey.");
     shot(s, "mau-event.png", { x: 0.6, y: 2.15, w: 7.6, h: 4.75 }, { caption: "Event «Hypothek läuft in 6 Monaten ab»: letzter Aufruf und «Journeys starten»" });
     await features(s, [

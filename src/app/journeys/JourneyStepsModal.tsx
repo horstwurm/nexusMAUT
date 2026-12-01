@@ -6,12 +6,13 @@ import { Notice } from "@/components/Notice";
 import { CharCount, FormatToolbar, FormattedContent } from "@/components/Formatting";
 import { PlaceholderPicker, WithPlaceholders } from "@/components/Placeholders";
 import { api, errorText } from "@/lib/client";
+import { feedbackHandlingText } from "@/lib/feedbackOptions";
 import type { PlaceholderGroup } from "@/lib/placeholders";
 import type { ActionView, JourneyStepView, JourneyView } from "@/lib/types";
 import { FeedbackOptionsModal, MeaningBadge } from "./FeedbackOptionsModal";
 import { StepTestModal } from "./StepTestModal";
 
-type Draft = { id: string | null; actionId: string; content: string };
+type Draft = { id: string | null; actionId: string; content: string; feedbackHandlingByNexus: boolean };
 
 /** The steps of one journey (relation journeySteps): action + content – in order. */
 export function JourneyStepsModal({ journey, onClose }: { journey: JourneyView; onClose: (count: number) => void }) {
@@ -123,6 +124,9 @@ export function JourneyStepsModal({ journey, onClose }: { journey: JourneyView; 
                       <button className="btn btn-sm" disabled={busy} onClick={() => setOptions({ step: s, nr: i + 1 })}>
                         Optionen ({s.feedbackOptions.length})
                       </button>
+                      <div className="muted" style={{ marginTop: 6 }}>
+                        {feedbackHandlingText(s.feedbackHandlingByNexus)}
+                      </div>
                     </td>
                     <td>
                       <div className="row" style={{ justifyContent: "flex-end", flexWrap: "nowrap", gap: 4 }}>
@@ -140,7 +144,7 @@ export function JourneyStepsModal({ journey, onClose }: { journey: JourneyView; 
                         <button className="btn btn-sm" disabled={busy || i === steps.length - 1} onClick={() => move(i, 1)} aria-label="Nach unten">
                           ↓
                         </button>
-                        <button className="btn btn-sm" disabled={busy} onClick={() => setDraft({ id: s.id, actionId: s.actionId, content: s.content })}>
+                        <button className="btn btn-sm" disabled={busy} onClick={() => setDraft({ id: s.id, actionId: s.actionId, content: s.content, feedbackHandlingByNexus: s.feedbackHandlingByNexus })}>
                           Bearbeiten
                         </button>
                         <button
@@ -167,7 +171,7 @@ export function JourneyStepsModal({ journey, onClose }: { journey: JourneyView; 
             style={{ marginTop: 16 }}
             onSubmit={async (e) => {
               e.preventDefault();
-              const body = { actionId: draft.actionId, content: draft.content };
+              const body = { actionId: draft.actionId, content: draft.content, feedbackHandlingByNexus: draft.feedbackHandlingByNexus };
               const ok = await act(() => api(draft.id ? `${base}/${draft.id}` : base, { method: draft.id ? "PUT" : "POST", body }));
               if (ok) setDraft(null);
             }}
@@ -229,6 +233,21 @@ export function JourneyStepsModal({ journey, onClose }: { journey: JourneyView; 
             </div>
             {!preview || !formatted ? null : <p className="small muted">Platzhalter erscheinen hervorgehoben; gefüllt werden sie beim Testen.</p>}
             <PlaceholderPicker catalog={catalog} value={draft.content} onChange={(content) => setDraft({ ...draft, content })} textarea={contentRef} />
+            <label className="switch-field">
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={draft.feedbackHandlingByNexus}
+                onChange={(e) => setDraft({ ...draft, feedbackHandlingByNexus: e.target.checked })}
+              />
+              <span>
+                <strong>Feedback durch nexus verarbeiten</strong>
+                <span className="small muted" style={{ display: "block" }}>
+                  {draft.feedbackHandlingByNexus ? "Ein" : "Aus (Standard)"}: {feedbackHandlingText(draft.feedbackHandlingByNexus)}
+                </span>
+              </span>
+            </label>
             <div className="row" style={{ justifyContent: "flex-end" }}>
               <button type="button" className="btn" onClick={() => setDraft(null)}>
                 Abbrechen
@@ -244,7 +263,7 @@ export function JourneyStepsModal({ journey, onClose }: { journey: JourneyView; 
             style={{ marginTop: 12 }}
             disabled={busy || steps === null || noActions}
             title={noActions ? "Zuerst eine Aktion anlegen (siehe Hinweis oben)" : undefined}
-            onClick={() => setDraft({ id: null, actionId: actions[0]?.id ?? "", content: "" })}
+            onClick={() => setDraft({ id: null, actionId: actions[0]?.id ?? "", content: "", feedbackHandlingByNexus: false })}
           >
             + Schritt
           </button>
@@ -255,6 +274,7 @@ export function JourneyStepsModal({ journey, onClose }: { journey: JourneyView; 
             base={`${base}/${options.step.id}/feedback-options`}
             title={`Schritt ${options.nr} · ${actionName(options.step.actionId)}`}
             initial={options.step.feedbackOptions}
+            feedbackHandlingByNexus={options.step.feedbackHandlingByNexus}
             onClose={(feedbackOptions) => {
               setSteps((list) => list && list.map((x) => (x.id === options.step.id ? { ...x, feedbackOptions } : x)));
               setOptions(null);

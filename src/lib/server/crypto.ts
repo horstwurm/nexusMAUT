@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const newToken = (bytes = 32) => randomBytes(bytes).toString("base64url");
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("base64url");
@@ -17,6 +17,9 @@ function secretKey() {
   }
   return DEV_KEY;
 }
+
+/** HMAC-SHA256 of a value with SECRET_KEY (base64url) – for links that must not be guessable, e.g. feedback links. */
+export const hmac = (value: string) => createHmac("sha256", secretKey()).update(value).digest("base64url");
 
 /** Constant-time comparison of two strings. */
 export function safeEqual(a: string, b: string) {

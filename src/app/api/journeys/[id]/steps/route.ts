@@ -7,7 +7,7 @@ import { journeyStepInput } from "@/lib/server/schemas";
 
 // Steps of a journey (relation journeySteps), in order, each with its feedback options.
 // GET  /api/journeys/ID/steps – list (editors)
-// POST /api/journeys/ID/steps { actionId, content? } – add at the end (admins)
+// POST /api/journeys/ID/steps { actionId, content?, feedbackHandlingByNexus? } – add at the end (admins)
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -34,6 +34,7 @@ export const POST = route(async (req: Request, ctx: Ctx) => {
     journeyId: journey._id,
     actionId,
     content: input.content,
+    feedbackHandlingByNexus: input.feedbackHandlingByNexus ?? false,
     sort: last ? last.sort + 10 : 10,
     createdAt: now,
     updatedAt: now,

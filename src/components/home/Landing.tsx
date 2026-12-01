@@ -81,6 +81,7 @@ const AREAS: Area[] = [
       { icon: "alert", text: "«Daten prüfen» findet Schritte, denen Daten fehlen – markiert als «Datenfehler»" },
       { icon: "bolt", text: "«Ausführen» sendet alle Schritte «Bereit zur Ausführung» an das System ihrer Aktion – nach Bestätigung, Schritte mit fehlenden Daten bleiben zurück" },
       { icon: "star", text: "Kundenfeedback pro Schritt, mit Kommentar und Bewertung von 1 bis 5 – die Feedback-Optionen des Schritts gleich daneben" },
+      { icon: "message", text: "Feedback direkt vom Kunden: pro Schritt wählbar, ob das Zielsystem oder nexusMAUT das Feedback verarbeitet – dann erhält der Kunde einen Link auf eine Seite in Deinem Branding, wählt seine Antwort und gibt Kommentar und Sterne" },
       { icon: "braces", text: "«API» pro Schritt: die fertige POST-Anfrage zum Setzen des Feedbacks, als HTTP und curl zum Kopieren" },
     ],
     visual: <RunVisual />,
@@ -138,6 +139,10 @@ const FAQ = (mode: AuthMode): { q: string; a: string }[] => [
     a: "Die Antworten, die ein Kunde auf einen Schritt geben kann, z.B. «Termin vereinbart» (Lead), «Bitte Offerte senden» (Chance), «Rückruf in einem halben Jahr» (Kein Interesse aktuell) oder «Nein danke» (Kein Interesse). Du legst sie pro Journey-Schritt fest; in den KundenJourneys stehen sie neben dem erfassten Feedback, und «API» zeigt die Anfrage, mit der ein Feedback gesetzt wird.",
   },
   {
+    q: "Kann der Kunde sein Feedback selbst geben?",
+    a: "Ja. Ist bei einem Journey-Schritt «Feedback durch nexus verarbeiten» eingeschaltet, hat jeder Schritt einer KundenJourney einen eigenen Feedback-Link. Die Seite zeigt den Inhalt für den Kunden, seine Antwortmöglichkeiten, ein Kommentarfeld und eine Bewertung von 1 bis 5 – im Erscheinungsbild aus Administration → Branding (Schrift, Farben, Kopf- und Fusszeile). Eine Anmeldung braucht der Kunde nicht; der Link ist nicht erratbar.",
+  },
+  {
     q: "Wie kommen meine Daten in nexusMAUT?",
     a: "Von Hand erfassen oder unter Administration → Data Management als CSV, Excel oder JSON hochladen. «Test» zeigt vorher alle Fehler mit Tabelle und Zeile; Kunden-, Positions- und Transaktionsnummern werden zur eindeutigen ID. Jeder Upload trägt einen Namen, seine Daten lassen sich später gezielt wieder löschen.",
   },
@@ -167,6 +172,7 @@ const SECURITY = (mode: AuthMode): { icon: HomeIconName; title: string; text: st
   { icon: "lock", title: "Verschlüsselte Geheimnisse", text: "Das SMTP-Passwort wird mit AES-256-GCM verschlüsselt gespeichert und nie an die Seite geschickt." },
   { icon: "server", title: "Services auf dem Server", text: "Services werden serverseitig aufgerufen; ihre Adressen legen nur Administratoren fest." },
   { icon: "key", title: "API-Schlüssel pro Aktion", text: "Externe Systeme melden Feedback nur für Schritte ihrer eigenen Aktion; gespeichert wird nur ein Hash, Widerrufen geht mit einem Klick." },
+  { icon: "lock", title: "Feedback-Links", text: "Jeder Link ist mit einem geheimen Schlüssel signiert und nicht erratbar; er gilt nur für seinen Schritt und erlischt, wenn die Journey abgebrochen oder das Kunden-Feedback abgeschaltet wird." },
   { icon: "checklist", title: "Logfile", text: "Jede Änderung mit wer, wann und was – vorher und nachher, für Administratoren nachvollziehbar. Passwörter und Schlüssel erscheinen nie." },
   { icon: "eye", title: "Kein Tracking", text: "Keine Analyse-, Werbe- oder Tracking-Cookies – nur das Anmelde-Cookie." },
 ];

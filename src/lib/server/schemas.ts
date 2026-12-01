@@ -1,4 +1,5 @@
 import "server-only";
+import { FONT_RE } from "@/lib/branding";
 import { CONTENT_FORMATS } from "@/lib/contentFormats";
 import { ID_REFS, UPDATE_FREQUENCIES } from "@/lib/events";
 import { TEXT_BLOCK_CODE_RE } from "@/lib/textBlocks";
@@ -181,6 +182,18 @@ export const eventInput = z.object({
   journeyId: z.string("Journey wählen").regex(/^[0-9a-f]{24}$/, "Journey wählen"),
 });
 
+const hexColor = (label: string) => z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, `${label}: Farbe als #rrggbb`).transform((v) => v.toLowerCase());
+
+/** A branding (Admin → Branding). */
+export const brandingItemInput = z.object({
+  companyName: z.string().trim().min(1, "Firmenname fehlt").max(120),
+  font: z.string().trim().max(80).regex(FONT_RE, "Schrift: nur Buchstaben, Ziffern, Leerzeichen und -").default(""),
+  header: z.string().max(2000, "Kopfzeile: höchstens 2'000 Zeichen").default(""),
+  footer: z.string().max(2000, "Fusszeile: höchstens 2'000 Zeichen").default(""),
+  colorPrim: hexColor("Primärfarbe"),
+  colorSec: hexColor("Sekundärfarbe"),
+});
+
 export const textBlockInput = z.object({
   /** only on create – fixed afterwards */
   code: z.string().trim().toLowerCase().regex(TEXT_BLOCK_CODE_RE, "Code: Kleinbuchstaben, Ziffern, - und _ (max. 40)").optional(),
@@ -220,6 +233,8 @@ export const journeyInput = z.object({
 export const journeyStepInput = z.object({
   actionId: z.string().regex(/^[0-9a-f]{24}$/, "Aktion wählen"),
   content: z.string().trim().max(10_000, "Inhalt: höchstens 10'000 Zeichen").default(""),
+  /** omitted: false for a new step, kept on PUT */
+  feedbackHandlingByNexus: z.boolean().optional(),
 });
 
 /** A service: name + type (domain serviceType); its PUT / GET attributes are separate. */

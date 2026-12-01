@@ -183,6 +183,26 @@ await sleep(600);
 await element("mau-execute", ".modal", 0);
 await click(".modal button", "Abbrechen", 0);
 
+// the customer's feedback page (public, in the branding) of an open «Finanz-Check» step
+{
+  const runs = await db.collection("customerJourneys").find({ journeyId: willkommen._id }).toArray();
+  let link = null;
+  for (const r of runs.slice(3)) {
+    const j = await (await fetch(`${B}/api/customer-journeys/${r._id.toHexString()}`, { headers: { Cookie: `sid=${SID}` } })).json();
+    const st = j.steps?.[2];
+    if (st?.feedbackLink && !st.feedbacks.length) { link = st.feedbackLink; break; }
+  }
+  if (!link) throw new Error("no feedback link");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1100, height: 860, deviceScaleFactor: DSF, mobile: false });
+  await nav(new URL(link).pathname, 2500);
+  await click("button", "Termin gebucht", 0);
+  await js("document.querySelectorAll('.feedback-stars button')[4].click()");
+  await js(`(() => { const t = document.querySelector('textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'Am liebsten an einem Abend, gerne online.'); t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(600);
+  await element("mau-feedback-page", ".feedback-card", 24, 0);
+  await send("Emulation.setDeviceMetricsOverride", { width: 1760, height: H, deviceScaleFactor: DSF, mobile: false });
+}
+
 // Event journey «Hypothek verlängern»: its event (trigger service, last call, «Journeys starten») above the runs
 const hypo = await journey("Hypothek verlängern");
 await nav(`/customer-journeys?journey=${hypo._id.toHexString()}`, 3000);
@@ -195,6 +215,10 @@ await click("label.switch-field", "Upload Daten löschen", 0);
 await waitFor("document.querySelector('[role=tabpanel]:not([hidden])').textContent.includes('Kernsystem Neukunden')");
 await sleep(800);
 await element("mau-data", "[role=tabpanel]:not([hidden]) .card", 0, 0);
+
+// branding
+await nav("/admin?tab=branding", 2500);
+await element("mau-branding", "[role=tabpanel]:not([hidden]) .card", 0, 0);
 
 // text blocks, and the Logfile (top part – the seed's changes)
 await nav("/admin?tab=text-blocks", 2500);

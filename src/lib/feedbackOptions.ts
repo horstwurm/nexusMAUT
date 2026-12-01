@@ -16,3 +16,7 @@ export const MEANING_INFO: Record<FeedbackMeaning, { label: string; badge: strin
 
 /** The first meanings (OK / WARN / NOK, until 2026-11-23) → today's; `init` converts stored options once. */
 export const OLD_MEANINGS: Record<string, FeedbackMeaning> = { OK: "INTEREST", WARN: "INDIFFERENT", NOK: "NO_INTEREST" };
+
+/** Where a step's feedback is handled – by the journey step's flag `feedbackHandlingByNexus`. */
+export const feedbackHandlingText = (byNexus: boolean) =>
+  byNexus ? "Feedback wird auf nexusMAUT verarbeitet." : "Feedback wird im Zielsystem verarbeitet.";

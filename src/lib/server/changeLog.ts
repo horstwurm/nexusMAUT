@@ -76,10 +76,11 @@ const OPERATIONS: { method: string; pattern: string; area: string; action: LogAc
 ];
 
 /** Settings documents (one per kind) – `settings` collection, `_id` = the kind. */
-const SETTINGS: Record<string, string> = { "settings/auth": "Anmeldung", "settings/mail": "E-Mail-Versand", account: "Mein Konto" };
+const SETTINGS: Record<string, string> = { "settings/auth": "Anmeldung", "settings/mail": "E-Mail-Versand", "settings/branding": "Branding", account: "Mein Konto" };
 
 /** Not logged at all: reads disguised as POST, tests, logins, the upload (logs itself). */
-const SKIP = [/^auth\//, /\/test$/, /\/preview$/, /^rules\/preview$/, /\/action-request$/, /^services\/[^/]+\/call$/, /^settings\/mail\/test$/, /^data-management\//];
+// feedback/: the public feedback page logs itself (api/feedback/[token])
+const SKIP = [/^auth\//, /^feedback\//, /\/test$/, /\/preview$/, /^rules\/preview$/, /\/action-request$/, /^services\/[^/]+\/call$/, /^settings\/mail\/test$/, /^data-management\//];
 
 /** a record id in a path: ObjectId, a local user id, or an OIDC subject (has digits) – not a word like «refresh-services» */
 const isId = (s: string) => /^[0-9a-f]{24}$/i.test(s) || /^local_/.test(s) || (/\d/.test(s) && s.length >= 8);
@@ -107,7 +108,7 @@ const SECRET = /pass|secret|hash|token|apikey|api_key/i;
 const LABELS: Record<string, string> = {
   name: "Name", lastname: "Nachname", dateOfBirth: "Geburtsdatum", description: "Beschreibung", url: "URL", content: "Inhalt",
   template: "Inhalt", status: "Status", attribute: "Attribut", attributeType: "Typ", options: "Optionen", externalId: "ID",
-  productServiceType: "Typ", journeyType: "Journey-Typ", contentFormat: "Inhaltsformat", maxChars: "Zeichengrenze",
+  productServiceType: "Typ", journeyType: "Journey-Typ", contentFormat: "Inhaltsformat", feedbackHandlingByNexus: "Feedback durch nexus", companyName: "Firmenname", font: "Schrift", header: "Kopfzeile", footer: "Fusszeile", colorPrim: "Primärfarbe", colorSec: "Sekundärfarbe", maxChars: "Zeichengrenze",
   updateFrequency: "Aktualisierung", idRef: "ID-Bezug", role: "Rolle", label: "Bezeichnung", category: "Kategorie", code: "Code",
   active: "aktiv", mock: "Mock", serviceType: "Servicetyp", note: "Notiz", feedback: "Feedback", feedbackComment: "Kommentar",
   feedbackRating: "Bewertung", option: "Option", meaning: "Bedeutung", match: "Verknüpfung", conditions: "Bedingungen",
@@ -266,7 +267,7 @@ export async function startLog(req: Request): Promise<{ finish: (res: Response) 
   const setting = SETTINGS[path];
   if (setting && (method === "PUT" || method === "PATCH" || method === "DELETE")) {
     const id = path === "account" ? (actor?.id ?? "") : path.split("/")[1];
-    const col: Col = path === "account" ? "users" : "settings";
+    const col: Col = path === "account" ? "users" : path === "settings/branding" ? "brandingItems" : "settings";
     const before = id ? await findDoc(col, id).catch(() => null) : null;
     return {
       finish: async () => {

@@ -27,6 +27,7 @@ export const toStep = (s: JourneyStepDoc, options: JourneyStepFeedbackOptionDoc[
   journeyId: s.journeyId.toHexString(),
   actionId: s.actionId.toHexString(),
   content: s.content ?? "",
+  feedbackHandlingByNexus: s.feedbackHandlingByNexus ?? false,
   sort: s.sort,
   updatedAt: s.updatedAt.toISOString(),
   feedbackOptions: options.filter((o) => o.stepId.equals(s._id)).map(toFeedbackOption),
