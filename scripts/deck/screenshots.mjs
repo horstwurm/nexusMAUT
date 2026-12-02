@@ -203,6 +203,29 @@ await click(".modal button", "Abbrechen", 0);
   await send("Emulation.setDeviceMetricsOverride", { width: 1760, height: H, deviceScaleFactor: DSF, mobile: false });
 }
 
+// Feedback Mgt: the positive feedbacks of all customers, and one customer's feedbacks over all journeys
+await nav("/customer-journeys?feedback=positive", 3000);
+await waitFor("document.querySelector('.side-main table tbody tr')");
+await sleep(600);
+await capture("mau-feedback-mgt", { x: 0, y: 0, width: 1760, height: H });
+await nav(`/customer-journeys?journey=${willkommen._id.toHexString()}`, 3000);
+await waitFor("document.querySelector('.feedback-counts')");
+// all statuses – the customers with the most answers have finished their welcome journey
+await js(`(() => { const sel = document.querySelector('select[aria-label=Status]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(sel, ''); sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await sleep(2000);
+await js(`(() => {
+  const n = (b) => [...b.querySelectorAll('.badge')].map((x) => Number(x.textContent.replace(/[^0-9]/g, '')));
+  const both = [...document.querySelectorAll('.feedback-counts')].filter((b) => n(b).every((v) => v > 0));
+  both.sort((a, b) => n(b)[0] + n(b)[1] - n(a)[0] - n(a)[1]);
+  both[0].scrollIntoView({ block: 'center' });
+  both[0].click();
+})()`);
+await waitFor("document.querySelector('.modal .feedback-cols')");
+await sleep(1200);
+await modalOpenScroll();
+await element("mau-customer-feedbacks", ".modal", 0);
+await click(".modal button", "Schliessen", 0);
+
 // Event journey «Hypothek verlängern»: its event (trigger service, last call, «Journeys starten») above the runs
 const hypo = await journey("Hypothek verlängern");
 await nav(`/customer-journeys?journey=${hypo._id.toHexString()}`, 3000);

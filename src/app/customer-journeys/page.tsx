@@ -7,17 +7,18 @@ import { collections } from "@/lib/server/db";
 import { listEvents } from "@/lib/server/events";
 import { listJourneys } from "@/lib/server/journeys";
 import { loadRuleDataset, matchingCustomers } from "@/lib/server/rules";
+import { FEEDBACK_POLARITIES } from "@/lib/feedbackOptions";
 import { CustomerJourneysClient } from "./CustomerJourneysClient";
 
 export const metadata: Metadata = { title: "Kunden Journeys" };
 
 // Journeys assigned to customers and their progress (editors and admins):
-// the journeys on the left in two panels (Kampagne / Event), the selected one (?journey=ID) on the right –
+// the journeys on the left in two panels (Kampagne / Event) plus «Feedback Mgt» (?feedback=positive|negative), the selected one (?journey=ID) on the right –
 // an Event journey with its events (trigger service, last call) above its runs.
-export default async function CustomerJourneysPage({ searchParams }: { searchParams: Promise<{ journey?: string; event?: string }> }) {
+export default async function CustomerJourneysPage({ searchParams }: { searchParams: Promise<{ journey?: string; event?: string; feedback?: string }> }) {
   await connection();
   const user = await requirePageUser("/customer-journeys");
-  const { journey, event } = await searchParams;
+  const { journey, event, feedback } = await searchParams;
   const { rules } = await collections();
   const [journeys, ruleList, counts, events] = await Promise.all([
     listJourneys(),
@@ -41,6 +42,7 @@ export default async function CustomerJourneysPage({ searchParams }: { searchPar
           initialCounts={counts}
           events={events}
           initialJourneyId={initialJourney}
+          initialFeedback={FEEDBACK_POLARITIES.find((p) => p === feedback) ?? null}
         />
       </main>
     </>

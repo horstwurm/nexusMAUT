@@ -220,10 +220,19 @@ for (const [i, r] of wRuns.entries()) {
 const aRuns = await runsOf(anlage);
 for (const [i, r] of aRuns.entries()) {
   const steps = (await call(`/api/customer-journeys/${r.id}`)).json.steps;
-  if (i < 4) {
+  if (i < 6) {
     await setStatus(r.id, steps[0].id, "done");
-    await feedback(r.id, steps[0].id, OPTS_CALL[i][0], [5, 4, 3, null][i]);
+    const [opt, rating, c] = [[0, 5, "Möchte einen Fondssparplan"], [1, 4, ""], [2, 3, ""], [3, null, ""], [5, 1, "Bleibt beim Sparkonto"], [4, 2, "Erst nach der Pensionierung"]][i];
+    await feedback(r.id, steps[0].id, OPTS_CALL[opt][0], rating, c);
   } else if (i < 10) await setStatus(r.id, steps[0].id, "ready");
+}
+// Feedback Mgt: two welcome customers also get the Anlageberatung – answers over several journeys
+await call("/api/customer-journeys", { body: { journeyId: anlage, customerIds: [wRuns[0].customerId, wRuns[1].customerId] } });
+for (const [k, [opt, rating, c]] of [[0, ["Im Moment kein Bedarf", 2, "Erst nach dem Umzug"]], [1, ["Offerte gewünscht", 4, "Interessiert an nachhaltigen Fonds"]]]) {
+  const run = (await call(`/api/customer-journeys?journeyId=${anlage}&customerId=${wRuns[k].customerId}`)).json[0];
+  const steps = (await call(`/api/customer-journeys/${run.id}`)).json.steps;
+  await setStatus(run.id, steps[0].id, "done");
+  await feedback(run.id, steps[0].id, opt, rating, c);
 }
 // ---- event: mocked trigger service → «Journeys starten» ----
 await domain("serviceType", "triggerservice", "Trigger-Service");

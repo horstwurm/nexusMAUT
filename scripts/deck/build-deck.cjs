@@ -59,6 +59,7 @@ const ICON_PATHS = {
     "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7 7 0 01-2 1.2L14.8 20.5h-4l-.3-1.9a7 7 0 01-2-1.2l-1.9.7-2-3.4 1.6-1.2a7 7 0 010-2.4L4.6 9.9l2-3.4 1.9.7a7 7 0 012-1.2L10.8 4h4l.3 1.9a7 7 0 012 1.2l1.9-.7 2 3.4-1.6 1.2a7 7 0 010 2.5z",
   arrow: "M5 12h14M13 6l6 6-6 6",
   alert: "M12 3.5L2.5 20h19L12 3.5zM12 10v4.5M12 17.5h.01",
+  trend: "M3.5 17.5l6-6 4 4 7-8M15 7.5h5.5V13",
   send: "M3.5 11.5L21 4l-6.5 17-3-7.5-8-2zM11.5 13.5L21 4",
 };
 const iconCache = new Map();
@@ -183,8 +184,8 @@ async function main() {
     const s = pres.addSlide({ masterName: "DARK", sectionTitle: "Einstieg" });
     s.addText("NEXUSMAUT · MARKETING AUTOMATION", { placeholder: "eyebrow" });
     s.addText("Die richtigen Kunden. Im richtigen Moment.", { placeholder: "title" });
-    s.addText("Zielgruppen aus Kunden-, Positions- und Transaktionsdaten finden, Werte aus Ihren Systemen dazuholen – und jeden Kunden mit persönlichen Journeys begleiten.", { placeholder: "body" });
-    s.addText("Kunden · Selektionen · Journeys · Events · Ausführen · Feedback", { x: 0.7, y: 6.55, w: 8, h: 0.35, fontSize: 13, color: "9AA0B8", margin: 0, isTextBox: true, objectName: "tagline" });
+    s.addText("Die passenden Kunden finden, jeden persönlich begleiten – und aus jeder Antwort das nächste Geschäft machen. Kundenpotenziale ausschöpfen statt Listen abarbeiten.", { placeholder: "body" });
+    s.addText("Kunden · Selektionen · Journeys · Events · Ausführen · Feedback · Kundenpotenziale", { x: 0.7, y: 6.55, w: 8, h: 0.35, fontSize: 13, color: "9AA0B8", margin: 0, isTextBox: true, objectName: "tagline" });
     // decorative: customers → Selektion → journey steps (as on the homepage)
     const gx = 8.3, gy = 1.6, picked = new Set([3, 9, 12, 20, 26, 31, 37, 44]);
     s.addShape("rect", { x: 8.0, y: 1.2, w: 4.75, h: 5.0, fill: { color: "171B2D" }, line: { color: "262B42", width: 0.75 }, objectName: "hero panel" });
@@ -205,7 +206,7 @@ async function main() {
       else s.addText(String(i + 1), { x, y: 4.55, w: 0.6, h: 0.6, fontSize: 14, bold: true, color: "FFFFFF", align: "center", valign: "middle", margin: 0, isTextBox: true, objectName: `hero num ${label}` });
       s.addText(label, { x: x - 0.25, y: 5.25, w: 1.1, h: 0.3, fontSize: 10, color: "9AA0B8", align: "center", margin: 0, isTextBox: true, objectName: `hero step label ${label}` });
     }
-    s.addNotes("nexusMAUT ist eine schlanke Marketing-Automation: Kunden finden, die zu einem Anliegen passen, und sie Schritt für Schritt begleiten – vom Brief bis zum Feedback.");
+    s.addNotes("nexusMAUT ist eine schlanke Marketing-Automation mit einem Ziel: mehr aus den Kunden machen, die Sie schon haben. Die passenden Kunden finden, sie Schritt für Schritt begleiten – und jede Antwort in die nächste Chance verwandeln.");
   }
 
   {
@@ -213,12 +214,12 @@ async function main() {
     const pains = [
       ["Listen statt Zielgruppen", "Wer bekommt das Angebot? Jede Kampagne beginnt mit einem Export und viel Handarbeit."],
       ["Abläufe im Kopf", "Brief, Anruf, Termin – wer ist wo? Der Stand steckt in E-Mails und Tabellen."],
-      ["Feedback geht verloren", "Was hat der Kunde gesagt? Antworten landen beim Callcenter, nicht beim Marketing."],
+      ["Potenzial bleibt liegen", "Was hat der Kunde gesagt? Interesse versandet beim Callcenter – niemand fasst nach."],
     ];
     const gains = [
       ["Selektionen auf Knopfdruck", "Bedingungen auf Kunde, Positionen und Transaktionen – mit den aktuellen Treffern."],
       ["Journeys für jeden Kunden", "Jeder Schritt mit Status, persönlichem Inhalt und Datenprüfung."],
-      ["Feedback mit Bedeutung", "Von Lead bis Kein Interesse – direkt vom ausführenden System zurückgemeldet."],
+      ["Jede Chance sichtbar", "Leads, Chancen und Interesse auf einer Liste – pro Kunde über alle Journeys."],
     ];
     s.addText("HEUTE", { x: 0.6, y: 2.25, w: 5.6, h: 0.3, fontSize: 11, bold: true, color: MUTED, charSpacing: 3, margin: 0, isTextBox: true, objectName: "today label" });
     s.addText("MIT NEXUSMAUT", { x: 6.85, y: 2.25, w: 5.9, h: 0.3, fontSize: 11, bold: true, color: ACCENT, charSpacing: 3, margin: 0, isTextBox: true, objectName: "with label" });
@@ -229,13 +230,13 @@ async function main() {
   }
 
   {
-    const s = content("Einstieg", "Auf einen Blick", "Von der Zielgruppe bis zum Feedback", "Fünf Schritte – alles in einer Anwendung, im Browser.");
+    const s = content("Einstieg", "Auf einen Blick", "Von der Zielgruppe bis zum nächsten Geschäft", "Fünf Schritte – alles in einer Anwendung, im Browser.");
     const flow = [
       ["users", "Kunden", "mit Produkten, Positionen, Transaktionen und Attributen"],
       ["filter", "Selektion", "findet die Zielgruppe nach Ihren Bedingungen"],
       ["route", "Journey", "Schritte mit Aktion, Inhalt und Feedback-Optionen"],
       ["send", "Ausführen", "übergibt bereite Schritte an das System der Aktion"],
-      ["message", "Feedback", "kommt mit Bedeutung zurück – von Lead bis Kein Interesse"],
+      ["trend", "Potenzial", "Leads und Chancen aus jeder Antwort – bereit zum Nachfassen"],
     ];
     const w = 2.25, gap = 0.21;
     for (const [i, [ic, t, d]] of flow.entries()) {
@@ -252,7 +253,7 @@ async function main() {
       s.addText(n, { x, y: 5.3, w: 0.9, h: 1.0, fontSize: 54, bold: true, color: ACCENT, margin: 0, isTextBox: true, objectName: `stat ${i}` });
       s.addText(l, { x: x + 0.85, y: 5.45, w: 2.05, h: 0.85, fontSize: 13, color: "3A4054", valign: "middle", margin: 0, isTextBox: true, objectName: `stat label ${i}` });
     });
-    s.addNotes("Der ganze Weg in fünf Stationen. Das ausführende System – Druckerei, Kundencenter, E-Mail-Versand – bleibt das, was Sie schon haben.");
+    s.addNotes("Der ganze Weg in fünf Stationen – und am Ende steht nicht ein versandter Brief, sondern ein Kunde, bei dem Sie wissen, wo sein nächstes Bedürfnis liegt. Das ausführende System – Druckerei, Kundencenter, E-Mail-Versand – bleibt das, was Sie schon haben.");
   }
 
   {
@@ -261,7 +262,7 @@ async function main() {
       ["Anmelden", "Mit E-Mail und Passwort oder über nexusIdentity. Die erste Person wird Admin, weitere erhalten eine Rolle."],
       ["Datenmodell einrichten", "Attribute, Produkttypen, Services und Aktionen – ohne Programmierung; Daten per CSV, Excel oder JSON hochladen."],
       ["Zielgruppe finden", "Kunden Selektion definieren, Treffer prüfen, Journey zuweisen."],
-      ["Begleiten und ausführen", "Status setzen, Daten prüfen, «Ausführen» – das Feedback kommt zurück."],
+      ["Begleiten und nachfassen", "Ausführen, Antworten sammeln – und die Kunden mit Potenzial gezielt weiterbegleiten."],
     ];
     steps.forEach(([t, d], i) => {
       const y = 2.3 + i * 1.1;
@@ -354,7 +355,7 @@ async function main() {
   pres.addSection({ title: "Kunden Journeys" });
   {
     const s = content("Kunden Journeys", "04 · Kunden Journeys", "Jeden Kunden auf seiner Journey begleiten", "Journey einer Selektion oder einzelnen Kunden zuweisen – und pro Kunde sehen, wo er steht.");
-    shot(s, "mau-cj.png", { x: 0.6, y: 2.15, w: 12.1, h: 4.75 }, { caption: "Links die Kampagnen und Events, rechts die KundenJourneys mit Fortschritt, Datenfehlern, «Daten prüfen» und «Ausführen»", center: true });
+    shot(s, "mau-cj.png", { x: 0.6, y: 2.15, w: 12.1, h: 4.75 }, { caption: "Links Feedback Mgt, Kampagnen und Events – rechts die KundenJourneys mit Fortschritt, Feedbacks ▲ / ▼, «Daten prüfen» und «Ausführen»", center: true });
     s.addNotes("Wer die Journey schon aktiv hat, wird beim Zuweisen übersprungen. Die Schritte werden kopiert – spätere Änderungen an der Vorlage verändern laufende Journeys nicht.");
   }
   {
@@ -416,6 +417,51 @@ async function main() {
     s.addNotes("Kampagnen wählen ihre Kunden über Selektionen, Events über die Meldung eines anderen Systems. Das regelmässige automatische Abfragen der Trigger-Services folgt später.");
   }
 
+  // ======== 05 Kundenpotenziale ========
+  pres.addSection({ title: "Kundenpotenziale" });
+  {
+    const s = pres.addSlide({ masterName: "DARK", sectionTitle: "Kundenpotenziale" });
+    s.addText("05 · KUNDENPOTENZIALE", { placeholder: "eyebrow" });
+    s.addText("Kundenpotenziale ausschöpfen", { placeholder: "title" });
+    s.addText("Jede Antwort eines Kunden verrät sein nächstes Bedürfnis. nexusMAUT macht daraus eine Liste, mit der Ihr Vertrieb heute arbeiten kann.", { placeholder: "body" });
+    const pillars = [
+      ["message", "Zuhören", "Jede Antwort zählt – aus dem Kundencenter oder direkt vom Kunden."],
+      ["eye", "Erkennen", "Wer will mehr, wer gerade nicht? Positiv und Negativ auf einen Blick."],
+      ["trend", "Handeln", "Nachfassen, solange das Interesse frisch ist – ein Klick zum Kunden."],
+    ];
+    for (const [i, [ic, t, d]] of pillars.entries()) {
+      const y = 1.3 + i * 1.65;
+      s.addShape("rect", { x: 8.0, y, w: 4.75, h: 1.45, fill: { color: "171B2D" }, line: { color: i === 2 ? "3BC9DB" : "262B42", width: i === 2 ? 1.5 : 0.75 }, objectName: `pillar ${t}` });
+      s.addImage({ data: await icon(ic, { bg: i === 2 ? ACCENT : "262B42" }), x: 8.25, y: y + 0.3, w: 0.55, h: 0.55, altText: "", objectName: `pillar icon ${t}` });
+      s.addText(`${i + 1}  ${t}`, { x: 9.0, y: y + 0.2, w: 3.6, h: 0.4, fontSize: 17, bold: true, color: "FFFFFF", margin: 0, isTextBox: true, objectName: `pillar title ${t}` });
+      s.addText(d, { x: 9.0, y: y + 0.62, w: 3.6, h: 0.7, fontSize: 12.5, color: "C9CDDA", valign: "top", margin: 0, isTextBox: true, objectName: `pillar text ${t}` });
+    }
+    s.addText("Mehr Abschlüsse mit den Kunden, die Sie schon haben", { x: 0.7, y: 6.55, w: 7, h: 0.35, fontSize: 13, color: "9AA0B8", margin: 0, isTextBox: true, objectName: "potential tagline" });
+    s.addNotes("Bestehende Kunden sind die günstigste Quelle für neues Geschäft. Die Frage ist nicht, ob sie Bedürfnisse haben, sondern ob man sie rechtzeitig bemerkt. Jede Antwort auf einen Brief, einen Anruf oder eine Einladung ist ein solches Signal – nexusMAUT sorgt dafür, dass keines verloren geht.");
+  }
+  {
+    const s = content("Kundenpotenziale", "05 · Kundenpotenziale", "Wo heute Geschäft wartet", "Feedback Mgt sammelt die Antworten aller Kunden – die Chancen auf der einen, die Absagen auf der anderen Seite.");
+    shot(s, "mau-feedback-mgt.png", { x: 0.6, y: 2.15, w: 7.9, h: 4.75 }, { caption: "Kunden Journeys → Feedback Mgt → Positiv: Leads, Chancen, Interesse" });
+    await features(s, [
+      ["trend", "Positiv: Termin vereinbart, Offerte gewünscht, Interesse – die Arbeitsliste für den Vertrieb"],
+      ["calendar", "Das Neueste zuerst: nachfassen, solange das Interesse frisch ist"],
+      ["shield", "Negativ: wer jetzt nicht will, wird nicht bedrängt – «Kein Interesse aktuell» kommt später wieder"],
+      ["route", "Ein Klick führt zur Journey des Kunden – der nächste Schritt ist schon da"],
+    ], { x: 8.9, y: 2.3, w: 3.85, rowH: 1.1, size: 13.5 });
+    s.addNotes("Hier sieht der Vertrieb jeden Morgen, wo Abschlüsse warten: Wer einen Termin will, wer eine Offerte erwartet, wer Interesse gezeigt hat. Und ebenso wichtig: wen man gerade in Ruhe lassen sollte.");
+  }
+  {
+    const s = content("Kundenpotenziale", "05 · Kundenpotenziale", "Den ganzen Kunden sehen – nicht nur eine Kampagne", "Bei jedem Kunden zeigt ▲ / ▼, wie er auf Ihre Angebote reagiert hat – über alle Journeys hinweg.");
+    shot(s, "mau-customer-feedbacks.png", { x: 0.6, y: 2.15, w: 7.3, h: 4.75 }, { caption: "Ein Klick auf ▲ / ▼: alle Antworten eines Kunden, positiv und negativ" });
+    await features(s, [
+      ["users", "Eine Antwort aus der Willkommens-Journey zählt auch in der Anlageberatung"],
+      ["coins", "Cross-Selling dort, wo Interesse da ist: der Kunde mit Lead für Fonds bekommt die Fonds-Einladung"],
+      ["eye", "Absagen respektieren: weniger Streuverlust, zufriedenere Kunden"],
+      ["star", "Bewertung und Kommentar zeigen, wie warm der Kontakt wirklich ist"],
+    ], { x: 8.3, y: 2.3, w: 4.45, rowH: 1.1, size: 13.5 });
+    s.addNotes("Kampagnen denken in Zielgruppen – Kunden denken nicht in Kampagnen. Wer in der Willkommens-Journey einen Termin wollte und in der Anlageberatung eine Offerte, ist ein heisser Kontakt; wer zweimal abgesagt hat, braucht gerade keine dritte Einladung.");
+  }
+
   // ======== Vertrauen ========
   pres.addSection({ title: "Vertrauen" });
   {
@@ -475,11 +521,11 @@ async function main() {
   {
     const s = pres.addSlide({ masterName: "DARK", sectionTitle: "Abschluss" });
     s.addText("NEXUSMAUT", { placeholder: "eyebrow" });
-    s.addText("Bereit für Ihre erste Journey?", { placeholder: "title" });
-    s.addText("nexus-maut.vercel.app – anmelden, Zielgruppe finden, Kunden begleiten.", { placeholder: "body" });
+    s.addText("Bereit, Ihre Kundenpotenziale auszuschöpfen?", { placeholder: "title" });
+    s.addText("nexus-maut.vercel.app – Zielgruppe finden, Kunden begleiten, Chancen nutzen.", { placeholder: "body" });
     s.addText("Entwickelt mit Claude Code · dokumentiert im Code · Daten in Frankfurt (EU)", { x: 0.7, y: 6.55, w: 9, h: 0.35, fontSize: 13, color: "9AA0B8", margin: 0, isTextBox: true, objectName: "closing line" });
     s.addImage({ data: await icon("route", { bg: ACCENT, color: "FFFFFF" }), x: 9.6, y: 2.3, w: 2.4, h: 2.4, altText: "nexusMAUT", objectName: "closing logo" });
-    s.addNotes("Nächster Schritt: Konto erstellen, Beispieldaten anschauen und die erste Selektion anlegen.");
+    s.addNotes("Nächster Schritt: eine erste Journey mit einer Zielgruppe, die Ihnen heute schon Umsatz verspricht – und nach zwei Wochen in Feedback Mgt nachsehen, wo die Chancen liegen.");
   }
 
   await pres.writeFile({ fileName: OUT });

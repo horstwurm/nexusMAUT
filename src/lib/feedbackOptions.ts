@@ -20,3 +20,34 @@ export const OLD_MEANINGS: Record<string, FeedbackMeaning> = { OK: "INTEREST", W
 /** Where a step's feedback is handled – by the journey step's flag `feedbackHandlingByNexus`. */
 export const feedbackHandlingText = (byNexus: boolean) =>
   byNexus ? "Feedback wird auf nexusMAUT verarbeitet." : "Feedback wird im Zielsystem verarbeitet.";
+
+/** Feedback Mgt on the KundenJourneys page: positive or negative feedbacks. */
+export const FEEDBACK_POLARITIES = ["positive", "negative"] as const;
+export type FeedbackPolarity = (typeof FEEDBACK_POLARITIES)[number];
+export const POLARITY_LABELS: Record<FeedbackPolarity, string> = { positive: "Positiv", negative: "Negativ" };
+
+const POLARITY_OF_MEANING: Record<FeedbackMeaning, FeedbackPolarity | null> = {
+  LEAD: "positive",
+  CHANCE: "positive",
+  INTEREST: "positive",
+  INDIFFERENT: null,
+  NO_INTEREST_NOW: "negative",
+  NO_INTEREST: "negative",
+};
+
+/**
+ * Whether a given feedback is positive or negative: by the meaning of the step's option it names
+ * (Lead / Chance / Interesse = positive, Kein Interesse (aktuell) = negative, Indifferent = neither);
+ * a feedback that names no option goes by its rating (4–5 positive, 1–2 negative); else neither (null).
+ */
+export function feedbackPolarity(
+  feedback: string,
+  options: { option: string; meaning: FeedbackMeaning }[],
+  rating: number | null,
+): { polarity: FeedbackPolarity | null; meaning: FeedbackMeaning | null } {
+  const key = feedback.trim().toLocaleLowerCase("de");
+  const match = options.find((o) => o.option.trim().toLocaleLowerCase("de") === key);
+  if (match) return { polarity: POLARITY_OF_MEANING[match.meaning], meaning: match.meaning };
+  if (rating == null) return { polarity: null, meaning: null };
+  return { polarity: rating >= 4 ? "positive" : rating <= 2 ? "negative" : null, meaning: null };
+}

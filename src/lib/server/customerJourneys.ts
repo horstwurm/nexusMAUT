@@ -2,6 +2,7 @@ import "server-only";
 import { ObjectId } from "mongodb";
 import type { CustomerFeedbackView, CustomerJourneyStepView, CustomerJourneyView } from "@/lib/types";
 import { feedbackLink } from "./feedbackLinks";
+import { feedbackCountsByCustomer } from "./feedbackMgt";
 import { collections, type CustomerFeedbackDoc, type CustomerJourneyDoc, type CustomerJourneyStepDoc } from "./db";
 import { contentFormatOf } from "@/lib/contentFormats";
 import { isOpenStep, OPEN_STEP_STATUSES } from "@/lib/stepStatus";
@@ -26,10 +27,11 @@ const progressOf = (steps: Pick<CustomerJourneyStepDoc, "status">[]) => ({
 export async function toCustomerJourneyViews(list: CustomerJourneyDoc[]): Promise<CustomerJourneyView[]> {
   if (!list.length) return [];
   const { customers, journeys, customerJourneySteps } = await collections();
-  const [cs, js, steps] = await Promise.all([
+  const [cs, js, steps, feedbackCounts] = await Promise.all([
     customers.find({ _id: { $in: [...new Set(list.map((x) => x.customerId))] } }, { projection: { name: 1, lastname: 1 } }).toArray(),
     journeys.find({ _id: { $in: [...new Set(list.map((x) => x.journeyId))] } }, { projection: { name: 1 } }).toArray(),
     customerJourneySteps.find({ customerJourneyId: { $in: list.map((x) => x._id) } }, { projection: { customerJourneyId: 1, status: 1, dataStatus: 1 } }).toArray(),
+    feedbackCountsByCustomer(list.map((x) => x.customerId)),
   ]);
   const cName = new Map(cs.map((c) => [c._id.toHexString(), `${c.name} ${c.lastname}`]));
   const jName = new Map(js.map((j) => [j._id.toHexString(), j.name]));
@@ -50,6 +52,7 @@ export async function toCustomerJourneyViews(list: CustomerJourneyDoc[]): Promis
     completedAt: x.completedAt?.toISOString() ?? null,
     progress: progressOf(steps.filter((s) => s.customerJourneyId.equals(x._id))),
     dataErrors: steps.filter((s) => s.customerJourneyId.equals(x._id) && s.dataStatus === "error").length,
+    feedbackCounts: feedbackCounts.get(x.customerId.toHexString()) ?? { positive: 0, negative: 0 },
   }));
 }
 

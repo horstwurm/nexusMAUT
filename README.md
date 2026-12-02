@@ -29,6 +29,11 @@ Marketing-Automation für die nexus-Anwendungen – live auf <https://nexus-maut
   signierten Link auf eine öffentliche Seite (ohne Anmeldung): Inhalt, Antwortmöglichkeiten als
   Knöpfe, Kommentar, Bewertung 1–5 und «Feedback senden». «Schritt testen» zeigt die
   Antwortmöglichkeiten als Vorschau.
+- **Feedback Mgt – Kundenpotenziale ausschöpfen** (Kunden Journeys, erstes Feld links): «Positiv»
+  (Lead, Chance, Interesse) und «Negativ» (Kein Interesse (aktuell)) – alle Feedbacks, das neueste
+  zuerst, mit Kunde, Kommentar, Sternen und Link zur KundenJourney; ohne passende Option zählt die
+  Bewertung (4–5 / 1–2). Spalte «Feedbacks» (▲ / ▼) pro Kunde über alle seine KundenJourneys, ein
+  Klick zeigt alle Antworten in zwei Spalten.
 - **Branding** (Administration): Firmenname, Schrift, Kopf- und Fusszeile, Primär- und
   Sekundärfarbe – mit Live-Vorschau; die Feedback-Seite erscheint in diesem Branding.
 - **Events**: Ereignisse mit Trigger-Service, Aktualisierung, ID-Bezug (Kunde, Position
@@ -104,7 +109,7 @@ Für nexusIdentity dort eine *vertrauliche* Anwendung anlegen mit Redirect-URI
 
 ## Verkaufspräsentation
 
-[`nexusMAUT-Uebersicht.pptx`](nexusMAUT-Uebersicht.pptx) – 22 Folien auf Deutsch, erzeugt mit
+[`nexusMAUT-Uebersicht.pptx`](nexusMAUT-Uebersicht.pptx) – 25 Folien auf Deutsch, erzeugt mit
 `node scripts/deck/build-deck.cjs`. Die Screenshots stammen aus einer Demo-Datenbank mit
 fiktiven Kunden, nie aus den produktiven Daten (Ablauf in [CLAUDE.md](CLAUDE.md)).
 

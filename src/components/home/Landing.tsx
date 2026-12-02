@@ -83,6 +83,7 @@ const AREAS: Area[] = [
       { icon: "star", text: "Kundenfeedback pro Schritt, mit Kommentar und Bewertung von 1 bis 5 – die Feedback-Optionen des Schritts gleich daneben" },
       { icon: "message", text: "Feedback direkt vom Kunden: pro Schritt wählbar, ob das Zielsystem oder nexusMAUT das Feedback verarbeitet – dann erhält der Kunde einen Link auf eine Seite in Deinem Branding, wählt seine Antwort und gibt Kommentar und Sterne" },
       { icon: "braces", text: "«API» pro Schritt: die fertige POST-Anfrage zum Setzen des Feedbacks, als HTTP und curl zum Kopieren" },
+      { icon: "star", text: "Kundenpotenziale ausschöpfen: «Feedback Mgt» listet alle positiven Antworten (Lead, Chance, Interesse) und alle Absagen, das Neueste zuerst – ▲ / ▼ bei jedem Kunden zeigt seine Antworten über alle Journeys, ein Klick führt zu seiner Journey" },
     ],
     visual: <RunVisual />,
   },
@@ -141,6 +142,10 @@ const FAQ = (mode: AuthMode): { q: string; a: string }[] => [
   {
     q: "Kann der Kunde sein Feedback selbst geben?",
     a: "Ja. Ist bei einem Journey-Schritt «Feedback durch nexus verarbeiten» eingeschaltet, hat jeder Schritt einer KundenJourney einen eigenen Feedback-Link. Die Seite zeigt den Inhalt für den Kunden, seine Antwortmöglichkeiten, ein Kommentarfeld und eine Bewertung von 1 bis 5 – im Erscheinungsbild aus Administration → Branding (Schrift, Farben, Kopf- und Fusszeile). Eine Anmeldung braucht der Kunde nicht; der Link ist nicht erratbar.",
+  },
+  {
+    q: "Wie sehe ich, bei welchen Kunden Potenzial liegt?",
+    a: "Im Bereich Kunden Journeys unter «Feedback Mgt»: «Positiv» zeigt alle Antworten mit der Bedeutung Lead, Chance oder Interesse, «Negativ» die Absagen – jeweils das Neueste zuerst, mit Kunde, Kommentar, Sternen und der KundenJourney, zu der ein Klick führt. Nennt ein Feedback keine Antwortmöglichkeit des Schritts, zählt die Bewertung (4–5 Sterne positiv, 1–2 negativ). In jeder Liste der KundenJourneys zeigen ▲ und ▼, wie ein Kunde über alle seine Journeys geantwortet hat – ein Klick öffnet alle Antworten in zwei Spalten.",
   },
   {
     q: "Wie kommen meine Daten in nexusMAUT?",

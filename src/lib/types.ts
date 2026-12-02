@@ -209,6 +209,8 @@ export type CustomerJourneyView = {
   progress: { done: number; skipped: number; total: number };
   /** steps with dataStatus «error» */
   dataErrors: number;
+  /** the customer's positive / negative feedbacks over all of their KundenJourneys (Feedback Mgt) */
+  feedbackCounts: { positive: number; negative: number };
 };
 
 export type DataStatus = "unchecked" | "ok" | "error";
@@ -406,4 +408,40 @@ export type UploadView = {
   /** records still carrying its name */
   current: { customers: number; positions: number; transactions: number };
   deletedAt: string | null;
+};
+
+/** Feedback Mgt (KundenJourneys page): one given feedback with its KundenJourney */
+export type FeedbackMgtEntry = {
+  id: string;
+  /** when it was given (last change) */
+  at: string;
+  feedback: string;
+  feedbackComment: string;
+  feedbackRating: number | null;
+  /** meaning of the step option it names (null = none named) */
+  meaning: FeedbackMeaning | null;
+  /** who recorded it: «Kunde (Feedback-Link)», «Aktion «…»» or the user's name */
+  givenBy: string;
+  customerId: string;
+  customerName: string;
+  journeyId: string;
+  journeyName: string;
+  customerJourneyId: string;
+  runStatus: CustomerJourneyStatus;
+  /** «Schritt n · Aktion» */
+  stepLabel: string;
+};
+
+/** Column «Feedbacks» → dialog: one customer's feedbacks over all of their KundenJourneys, newest first */
+export type CustomerFeedbacksList = {
+  positive: FeedbackMgtEntry[];
+  negative: FeedbackMgtEntry[];
+  /** neither positive nor negative */
+  neither: number;
+};
+
+export type FeedbackMgtList = {
+  entries: FeedbackMgtEntry[];
+  more: boolean;
+  counts: { positive: number; negative: number; neither: number };
 };

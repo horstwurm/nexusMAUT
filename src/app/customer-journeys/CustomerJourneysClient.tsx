@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
-import { feedbackHandlingText } from "@/lib/feedbackOptions";
+import { FEEDBACK_POLARITIES, feedbackHandlingText, POLARITY_LABELS, type FeedbackPolarity } from "@/lib/feedbackOptions";
 import { StepPreviewResult, type Preview } from "@/app/journeys/StepTestModal";
 import { api, errorText, formatDate } from "@/lib/client";
 import { MeaningBadge } from "@/app/journeys/FeedbackOptionsModal";
@@ -11,10 +11,11 @@ import { MappedTable, prettyJson } from "@/app/admin/ServiceCallModal";
 import { FormattedContent } from "@/components/Formatting";
 import { ExecuteModal } from "./ExecuteModal";
 import { FeedbackApiModal } from "./FeedbackApiModal";
+import { CustomerFeedbacksModal, FeedbackCountBadges, FeedbackMgt } from "./FeedbackMgt";
 import { STEP_STATUSES, STEP_STATUS_INFO, type StepStatus } from "@/lib/stepStatus";
 import { ID_REF_LABELS, UPDATE_FREQUENCY_LABELS } from "@/lib/events";
 import type { JourneyType } from "@/lib/journeyTypes";
-import type { Customer, CustomerFeedbackView, EventView, CustomerJourneyStatus, CustomerJourneyStepView, CustomerJourneyView, DataStatus } from "@/lib/types";
+import type { Customer, CustomerFeedbackView, FeedbackMgtList, EventView, CustomerJourneyStatus, CustomerJourneyStepView, CustomerJourneyView, DataStatus } from "@/lib/types";
 
 type JourneyOption = { id: string; name: string; description: string; stepCount: number; journeyType: JourneyType };
 type RunCounts = { journeyId: string; active: number; done: number; cancelled: number };
@@ -37,30 +38,53 @@ export function CustomerJourneysClient({
   rules,
   initialCounts,
   initialJourneyId,
+  initialFeedback,
   events: initialEvents,
 }: {
   journeys: JourneyOption[];
   rules: RuleOption[];
   initialCounts: RunCounts[];
   initialJourneyId: string | null;
+  /** ?feedback=positive|negative – Feedback Mgt open instead of a journey */
+  initialFeedback: FeedbackPolarity | null;
   /** the event definitions – shown with their Event journey */
   events: EventView[];
 }) {
   const [selected, setSelected] = useState<string | null>(initialJourneyId);
+  /** Feedback Mgt: the list shown instead of a journey (null = a journey is shown) */
+  const [feedbackView, setFeedbackView] = useState<FeedbackPolarity | null>(initialFeedback);
+  const [feedbackCounts, setFeedbackCounts] = useState<FeedbackMgtList["counts"] | null>(null);
+  /** a KundenJourney opened from Feedback Mgt – shown expanded in its journey */
+  const [focusRun, setFocusRun] = useState<string | null>(null);
   const [events, setEvents] = useState(initialEvents);
   const [counts, setCounts] = useState<RunCounts[]>(initialCounts);
   /** bumped after «Journeys starten» so the run list reloads */
   const [runsVersion, setRunsVersion] = useState(0);
-  const journey = journeys.find((j) => j.id === selected) ?? null;
+  const journey = feedbackView ? null : (journeys.find((j) => j.id === selected) ?? null);
   const campaigns = journeys.filter((j) => j.journeyType === "campaign");
   const eventJourneys = journeys.filter((j) => j.journeyType === "event");
   const journeyEvents = journey ? events.filter((e) => e.journeyId === journey.id) : [];
 
-  const select = (id: string) => {
+  const select = (id: string, run: string | null = null) => {
     setSelected(id);
+    setFeedbackView(null);
+    setFocusRun(run);
     // keep the selection in the URL (reload / link)
     window.history.replaceState(null, "", `?journey=${id}`);
   };
+  const selectFeedback = (p: FeedbackPolarity) => {
+    setFeedbackView(p);
+    window.history.replaceState(null, "", `?feedback=${p}`);
+  };
+  // the counts in the «Feedback Mgt» panel (the list updates them when shown)
+  useEffect(() => {
+    if (initialFeedback) return;
+    api<FeedbackMgtList>("/api/customer-journeys/feedbacks?polarity=positive&limit=1")
+      .then((r) => setFeedbackCounts(r.counts))
+      .catch(() => {
+        // counts are informative only
+      });
+  }, [initialFeedback]);
   const refreshCounts = useCallback(async () => {
     try {
       setCounts(await api<RunCounts[]>("/api/customer-journeys/summary"));
@@ -78,7 +102,12 @@ export function CustomerJourneysClient({
         const c = counts.find((x) => x.journeyId === j.id);
         const total = c ? c.active + c.done + c.cancelled : 0;
         return (
-          <button key={j.id} className={`side-nav-item${j.id === selected ? " active" : ""}`} onClick={() => select(j.id)} aria-current={j.id === selected ? "page" : undefined}>
+          <button
+            key={j.id}
+            className={`side-nav-item${j.id === journey?.id ? " active" : ""}`}
+            onClick={() => select(j.id)}
+            aria-current={j.id === journey?.id ? "page" : undefined}
+          >
             <span className="side-nav-name">{j.name}</span>
             <span className="side-nav-count" title={c ? `${c.active} aktiv, ${c.done} abgeschlossen, ${c.cancelled} abgebrochen` : "Noch keinem Kunden zugewiesen"}>
               {c?.active ?? 0} / {total}
@@ -92,12 +121,25 @@ export function CustomerJourneysClient({
   return (
     <div className="side-layout">
       <div className="side-col">
+        <nav className="side-nav" aria-label="Feedback Mgt">
+          <div className="side-nav-head">Feedback Mgt</div>
+          {FEEDBACK_POLARITIES.map((p) => (
+            <button key={p} className={`side-nav-item${feedbackView === p ? " active" : ""}`} onClick={() => selectFeedback(p)} aria-current={feedbackView === p ? "page" : undefined}>
+              <span className="side-nav-name">{POLARITY_LABELS[p]}</span>
+              <span className="side-nav-count" title={`${POLARITY_LABELS[p]}e Feedbacks`}>
+                {feedbackCounts?.[p] ?? "–"}
+              </span>
+            </button>
+          ))}
+        </nav>
         {panel("Kampagnen", "Kampagnen", campaigns, "Noch keine Journeys vom Typ «Kampagne» – unter «Journeys» anlegen.")}
         {panel("Events", "Events", eventJourneys, "Noch keine Journeys vom Typ «Event» – unter «Journeys» anlegen.")}
       </div>
 
       <div className="side-main">
-        {journey ? (
+        {feedbackView ? (
+          <FeedbackMgt key={feedbackView} polarity={feedbackView} onCounts={setFeedbackCounts} onOpenRun={select} />
+        ) : journey ? (
           <>
             {journey.journeyType === "event" &&
               (journeyEvents.length ? (
@@ -117,7 +159,7 @@ export function CustomerJourneysClient({
                   <p className="empty">Diese Journey gehört noch zu keinem Event – unter Administration → Events zuordnen.</p>
                 </section>
               ))}
-            <JourneyRuns key={`${journey.id}-${runsVersion}`} journey={journey} rules={rules} onCountsChanged={refreshCounts} />
+            <JourneyRuns key={`${journey.id}-${runsVersion}-${focusRun ?? ""}`} journey={journey} rules={rules} focusRun={focusRun} onOpenRun={select} onCountsChanged={refreshCounts} />
           </>
         ) : (
           <section className="card">
@@ -288,16 +330,32 @@ function EventDetail({
 }
 
 /** One journey: assign it, and its customers' runs. */
-function JourneyRuns({ journey, rules, onCountsChanged }: { journey: JourneyOption; rules: RuleOption[]; onCountsChanged: () => Promise<void> }) {
+function JourneyRuns({
+  journey,
+  rules,
+  focusRun,
+  onOpenRun,
+  onCountsChanged,
+}: {
+  journey: JourneyOption;
+  rules: RuleOption[];
+  /** a run opened from Feedback Mgt: all statuses listed, the run expanded and scrolled to */
+  focusRun: string | null;
+  /** open a KundenJourney (from the customer's feedbacks dialog) */
+  onOpenRun: (journeyId: string, runId: string) => void;
+  onCountsChanged: () => Promise<void>;
+}) {
   const [list, setList] = useState<CustomerJourneyView[] | null>(null);
-  const [filter, setFilter] = useState({ status: "active", q: "" });
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [filter, setFilter] = useState({ status: focusRun ? "" : "active", q: "" });
+  const [open, setOpen] = useState<Set<string>>(() => new Set(focusRun ? [focusRun] : []));
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [executing, setExecuting] = useState(false);
   // bumped after «Daten prüfen» so opened step lists reload
   const [checkVersion, setCheckVersion] = useState(0);
+  /** column «Feedbacks»: the customer whose feedbacks are shown */
+  const [feedbacksOf, setFeedbacksOf] = useState<{ id: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -314,6 +372,11 @@ function JourneyRuns({ journey, rules, onCountsChanged }: { journey: JourneyOpti
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
+
+  const listed = list !== null;
+  useEffect(() => {
+    if (listed && focusRun) document.getElementById(`run-${focusRun}`)?.scrollIntoView({ block: "center" });
+  }, [listed, focusRun]);
 
   const toggle = (id: string) => {
     const next = new Set(open);
@@ -408,6 +471,17 @@ function JourneyRuns({ journey, rules, onCountsChanged }: { journey: JourneyOpti
             Ausführen
           </button>
         </div>
+        {feedbacksOf && (
+          <CustomerFeedbacksModal
+            customerId={feedbacksOf.id}
+            customerName={feedbacksOf.name}
+            onClose={() => setFeedbacksOf(null)}
+            onOpenRun={(journeyId, runId) => {
+              setFeedbacksOf(null);
+              onOpenRun(journeyId, runId);
+            }}
+          />
+        )}
         {executing && (
           <ExecuteModal
             journeyId={journey.id}
@@ -433,6 +507,7 @@ function JourneyRuns({ journey, rules, onCountsChanged }: { journey: JourneyOpti
                   <th>Kunde</th>
                   <th>Quelle</th>
                   <th>Fortschritt</th>
+                  <th title="Positive / negative Feedbacks des Kunden über alle seine KundenJourneys">Feedbacks</th>
                   <th>Status</th>
                   <th>Gestartet</th>
                   <th />
@@ -441,7 +516,7 @@ function JourneyRuns({ journey, rules, onCountsChanged }: { journey: JourneyOpti
               <tbody>
                 {list?.map((r) => (
                   <Fragment key={r.id}>
-                    <tr>
+                    <tr id={`run-${r.id}`} className={r.id === focusRun ? "row-focus" : undefined}>
                       <td>
                         <button className="btn btn-sm accordion-toggle" onClick={() => toggle(r.id)} aria-expanded={open.has(r.id)}>
                           {open.has(r.id) ? "▾" : "▸"}
@@ -455,6 +530,9 @@ function JourneyRuns({ journey, rules, onCountsChanged }: { journey: JourneyOpti
                       <td className="small">{r.source.kind === "rule" ? `Selektion «${r.source.ruleName}»` : r.source.kind === "event" ? `Event «${r.source.eventName}»` : "einzeln"}</td>
                       <td style={{ minWidth: 140 }}>
                         <Progress p={r.progress} />
+                      </td>
+                      <td>
+                        <FeedbackCountBadges counts={r.feedbackCounts} onOpen={() => setFeedbacksOf({ id: r.customerId, name: r.customerName })} />
                       </td>
                       <td>
                         <span className={`badge ${STATUS[r.status].badge}`}>{STATUS[r.status].label}</span>
@@ -496,7 +574,7 @@ function JourneyRuns({ journey, rules, onCountsChanged }: { journey: JourneyOpti
                     </tr>
                     {open.has(r.id) && (
                       <tr>
-                        <td colSpan={7} className="accordion-body">
+                        <td colSpan={8} className="accordion-body">
                           <RunSteps key={checkVersion} runId={r.id} onChange={replace} />
                         </td>
                       </tr>
@@ -670,6 +748,16 @@ function RunSteps({ runId, onChange }: { runId: string; onChange: (row: Customer
       setError(errorText(err));
     }
   }, [runId]);
+  /** after a feedback was saved / deleted: the row's feedback counts change too */
+  const reloadWithRow = async () => {
+    try {
+      const next = await api<RunDetail>(`/api/customer-journeys/${runId}`);
+      setRun(next);
+      onChange(next);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
 
   useEffect(() => {
     const t = setTimeout(reload, 0);
@@ -681,7 +769,7 @@ function RunSteps({ runId, onChange }: { runId: string; onChange: (row: Customer
     setError(null);
     try {
       await api(`/api/customer-journeys/${runId}/steps/${step.id}/feedbacks/${f.id}`, { method: "DELETE" });
-      await reload();
+      await reloadWithRow();
     } catch (err) {
       setError(errorText(err));
     }
@@ -882,7 +970,7 @@ function RunSteps({ runId, onChange }: { runId: string; onChange: (row: Customer
           onClose={() => setFeedbackFor(null)}
           onSaved={async () => {
             setFeedbackFor(null);
-            await reload();
+            await reloadWithRow();
           }}
         />
       )}
