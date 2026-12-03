@@ -27,6 +27,7 @@ const paths = {
   plus: "M12 5v14M5 12h14",
   arrow: "M5 12h14M13 6l6 6-6 6",
   alert: "M12 3.5L2.5 20h19L12 3.5zM12 10v4.5M12 17.5h.01",
+  send: "M3.5 11.5L21 4l-6.5 17-3-7.5-8-2z",
 } as const;
 
 export type HomeIconName = keyof typeof paths;

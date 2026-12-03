@@ -14,80 +14,82 @@ type Area = { id: string; label: string; title: string; lead: string; features: 
 const AREAS: Area[] = [
   {
     id: "kunden",
-    label: "Kunden",
+    label: "Kunden & Daten",
     title: "Jeder Kunde mit allem, was zählt",
-    lead: "Stammdaten, Produkte, Positionen und Transaktionen an einem Ort – mit Attributen, die Du selbst definierst.",
+    lead: "Stammdaten, Produkte, Positionen und Transaktionen an einem Ort – im Datenmodell, das Du selbst festlegst, und mit Werten direkt aus Deinen Systemen.",
     features: [
-      { icon: "layers", text: "Positionen und Transaktionen pro Produkt- und Dienstleistungstyp, mit eigenen Attributen (Text, Zahl, Datum, Ja/Nein, Auswahlliste)" },
-      { icon: "sliders", text: "Kundenattribute wie Anrede, Segment oder Alter – im Kundenformular und überall nutzbar" },
-      { icon: "users", text: "Kundenübersicht als Akkordeon: Kunde → Positionen → Transaktionen, alles direkt bearbeitbar" },
-      { icon: "coins", text: "Tabellen in Positionen – z.B. die Wertschriften eines Depots mit Titel, ISIN, Anzahl und Wert; Kauf und Verkauf sind die Transaktionen" },
-      { icon: "bolt", text: "Service-Attribute: Werte, die aus einem anderen System kommen – gespeichert und als «echt» oder «Mock» markiert" },
-      { icon: "message", text: "Kommunikationspräferenzen und Produkte pro Kunde" },
+      { icon: "users", text: "Kundenübersicht als Akkordeon: Kunde → Positionen → Transaktionen, alles direkt bearbeitbar – mit Suche nach Name oder Kundennummer" },
+      { icon: "layers", text: "Positionen und Transaktionen pro Produkttyp mit eigenen Attributen: Text, Zahl, Datum, Ja/Nein, Auswahlliste" },
+      { icon: "coins", text: "Tabellen in Positionen – z.B. die Wertschriften eines Depots mit Titel, ISIN, Anzahl, Kurs und Wert; Kauf und Verkauf sind die Transaktionen des Depots" },
+      { icon: "bolt", text: "Service-Attribute: Werte wie die Bonität kommen aus einem anderen System – gespeichert, als «echt» oder «Mock» markiert, auf Knopfdruck aktualisiert" },
+      { icon: "key", text: "Eindeutige IDs: Kunden-, Positions- und Transaktionsnummern aus dem Kernsystem" },
+      { icon: "server", text: "Upload als CSV, Excel oder JSON – «Test» zeigt jeden Fehler mit Tabelle und Zeile, bevor etwas gespeichert wird; jeder Datensatz zeigt seine Quelle" },
     ],
     visual: <CustomerVisual />,
   },
   {
-    id: "selektionen",
-    label: "Analyse & Selektionen",
+    id: "analyse",
+    label: "Kundenanalyse & Selektionen",
     title: "Die richtige Zielgruppe – und wer dahintersteckt",
-    lead: "In «Kundenanalyse und Selektionen» findest Du genau die Kunden, die Du ansprechen willst – und siehst sofort, wie sie sich auf Alter, Merkmale, Produkte und Positionen verteilen.",
+    lead: "Lege Bedingungen fest und sieh sofort, wie viele Kunden es trifft und wie sie sich auf Alter, Merkmale, Produkte und Wertschriften verteilen. Passt die Auswahl, speicherst Du sie als Kunden Selektion.",
     features: [
-      { icon: "filter", text: "Bedingungen auf Kunde, Positionen, Transaktionen und Wertschriften im Depot – alle oder mindestens eine erfüllt" },
-      { icon: "calendar", text: "Zeiträume, «heute» und Jahrestage – z.B. Geburtstag in den nächsten 14 Tagen" },
-      { icon: "coins", text: "Anzahl und Summen, z.B. Kartenumsatz der letzten 90 Tage ≥ 1'000 oder «hält Nestlé-Aktien»" },
-      { icon: "eye", text: "Balkengrafiken zu jeder Auswahl – und «Kunden anzeigen» mit Positionen und Transaktionen" },
-      { icon: "check", text: "Links die gespeicherten Selektionen: anklicken, anpassen, als Selektion speichern" },
+      { icon: "filter", text: "Bedingungen auf Kunde, Positionen, Transaktionen und die Wertschriften im Depot – alle oder mindestens eine erfüllt" },
+      { icon: "calendar", text: "Zeiträume, «heute» und Jahrestage – z.B. Geburtstag in den nächsten 14 Tagen oder Hypothek läuft im nächsten halben Jahr ab" },
+      { icon: "coins", text: "Anzahl und Summen: Kartenumsatz der letzten 90 Tage ≥ 1'000, «hält Nestlé-Aktien», Summe Wert im Depot ≥ 500'000" },
+      { icon: "eye", text: "Balkengrafiken zu jeder Auswahl – auch für die gewählten Positionen, Transaktionen und Wertschriften; Merkmale, nach denen gefiltert wird, bleiben ausgeblendet" },
+      { icon: "users", text: "«Kunden anzeigen»: die Kunden der Auswahl mit ihren Positionen und Transaktionen" },
+      { icon: "check", text: "Links alle gespeicherten Selektionen: anklicken, anpassen, «Selektion speichern» oder «Selektion löschen»" },
     ],
-    visual: <RuleVisual />,
+    visual: <AnalysisVisual />,
   },
   {
     id: "journeys",
-    label: "Journeys",
+    label: "Journey-Definition",
     title: "Abläufe mit persönlichem Inhalt",
-    lead: "Eine Journey ist eine Folge von Schritten – jede mit einer Aktion und einem Inhalt voller Platzhalter, die für jeden Kunden gefüllt werden.",
+    lead: "Eine Journey ist eine Folge von Schritten – jeder mit einer Aktion, einem Inhalt voller Platzhalter und den Antworten, die ein Kunde geben kann.",
     features: [
-      { icon: "steps", text: "Schritte in fester Reihenfolge, jeder mit einer Aktion (z.B. Brief, Anruf, Termin)" },
-      { icon: "braces", text: "Platzhalter für Kunde, Produkte, Positionen, Transaktionen und Service-Werte – auch Listen mit Summen und Wiederholblöcken" },
-      { icon: "filter", text: "Bedingungen im Inhalt: «Sehr geehrte Frau» oder «Sehr geehrter Herr», ein Absatz nur für Hypothekarkunden – per Dialog eingefügt, beim Testen nachvollziehbar" },
-      { icon: "layers", text: "Textbausteine für Anrede, Signatur oder rechtliche Hinweise – einmal pflegen, in allen Schritten aktuell" },
-      { icon: "sliders", text: "Formatieren mit Werkzeugleiste und Vorschau: Fett, Kursiv, Titel, Listen, Links – pro Aktion auch «Nur Text», z.B. für SMS mit Zeichengrenze" },
-      { icon: "check", text: "Schritt testen: der Inhalt, aufbereitet für einen echten Kunden" },
-      { icon: "message", text: "Feedback-Optionen pro Schritt – die möglichen Antworten des Kunden, jede eingestuft von Lead und Chance über Interesse bis Kein Interesse" },
-      { icon: "alert", text: "Unbekannte Platzhalter werden markiert, bevor sie jemand sieht" },
+      { icon: "route", text: "Zwei Arten: Kampagnen (einer Selektion oder einzelnen Kunden zugewiesen) und Event-Journeys (von einem Ereignis gestartet)" },
+      { icon: "steps", text: "Schritte in fester Reihenfolge, jeder mit einer Aktion – Brief, Anruf, Termin, SMS" },
+      { icon: "braces", text: "Platzhalter für Kunde, Produkte, Positionen, Transaktionen und Services – Listen und Wertschriften mit Anzahl, Summe und Wiederholblock pro Zeile" },
+      { icon: "filter", text: "Bedingungen im Inhalt: «Sehr geehrte Frau» oder «Herr», ein Absatz nur für grosse Depots – per Dialog eingefügt" },
+      { icon: "layers", text: "Textbausteine für Anrede, Signatur oder Rechtliches – einmal pflegen, in allen offenen Schritten aktuell" },
+      { icon: "sliders", text: "Formatieren mit Werkzeugleiste und Vorschau – pro Aktion auch «Nur Text», z.B. SMS mit 160 Zeichen" },
+      { icon: "message", text: "Feedback-Optionen pro Schritt, eingestuft von Lead und Chance über Interesse bis Kein Interesse – auf Wunsch beantwortet der Kunde selbst" },
+      { icon: "check", text: "«Testen»: der Inhalt, aufbereitet für einen echten Kunden – welche Bedingung zutraf, welche Werte fehlen" },
     ],
     visual: <JourneyVisual />,
   },
   {
-    id: "services",
-    label: "Services",
-    title: "Daten aus jedem System",
-    lead: "Services holen Werte aus Deinen anderen Systemen – vom Kontosaldo bis zur Depotliste – und machen sie in Kundendaten, Selektionen und Inhalten nutzbar.",
-    features: [
-      { icon: "server", text: "PUT- und GET-Attribute pro Service, Antworten auch als Liste (Tabelle mit Spalten)" },
-      { icon: "check", text: "Testen direkt in der Administration, mit der gemappten Antwort" },
-      { icon: "dice", text: "Mock-Schalter: Zufallswerte, solange der echte Service noch fehlt" },
-      { icon: "refresh", text: "«Daten aktualisieren» holt alle Service-Werte neu – Fehler werden vermerkt, alte Werte bleiben" },
-    ],
-    visual: <ServiceVisual />,
-  },
-  {
     id: "kundenjourneys",
-    label: "Begleiten",
-    title: "Jeden Kunden auf seiner Journey begleiten",
-    lead: "Weise eine Journey einer ganzen Kunden Selektion oder einzelnen Kunden zu – und verfolge pro Kunde, wo er steht.",
+    label: "Kunden Journeys",
+    title: "Jeden Kunden begleiten – und Potenziale ausschöpfen",
+    lead: "Weise eine Journey einer Selektion oder einzelnen Kunden zu, führe die Schritte aus und sieh, wer geantwortet hat – und wo das nächste Geschäft wartet.",
     features: [
-      { icon: "route", text: "Kampagnen: zuweisen per Selektion oder einzeln – wer die Journey schon aktiv hat, wird übersprungen" },
-      { icon: "bolt", text: "Events: ein Trigger-Service meldet die betroffenen Kunden (über Kunden-, Positions- oder Transaktions-ID), «Journeys starten» weist ihnen die Event-Journey zu" },
-      { icon: "checklist", text: "Status pro Schritt: Vorschlag, Bereit zur Ausführung, Ausgesetzt, Erledigt oder Übersprungen – beim Erledigen wird der Inhalt für den Kunden aufbereitet und gespeichert" },
-      { icon: "alert", text: "«Daten prüfen» findet Schritte, denen Daten fehlen – markiert als «Datenfehler»" },
-      { icon: "bolt", text: "«Ausführen» sendet alle Schritte «Bereit zur Ausführung» an das System ihrer Aktion – nach Bestätigung, Schritte mit fehlenden Daten bleiben zurück" },
-      { icon: "star", text: "Kundenfeedback pro Schritt, mit Kommentar und Bewertung von 1 bis 5 – die Feedback-Optionen des Schritts gleich daneben" },
-      { icon: "message", text: "Feedback direkt vom Kunden: pro Schritt wählbar, ob das Zielsystem oder nexusMAUT das Feedback verarbeitet – dann erhält der Kunde einen Link auf eine Seite in Deinem Branding, wählt seine Antwort und gibt Kommentar und Sterne" },
-      { icon: "braces", text: "«API» pro Schritt: die fertige POST-Anfrage zum Setzen des Feedbacks, als HTTP und curl zum Kopieren" },
-      { icon: "star", text: "Kundenpotenziale ausschöpfen: «Feedback Mgt» listet alle positiven Antworten (Lead, Chance, Interesse) und alle Absagen, das Neueste zuerst – ▲ / ▼ bei jedem Kunden zeigt seine Antworten über alle Journeys, ein Klick führt zu seiner Journey" },
+      { icon: "route", text: "Zuweisen per Selektion oder einzeln – wer die Journey schon aktiv hat, wird übersprungen; Events starten ihre Journey für die gemeldeten Kunden" },
+      { icon: "checklist", text: "Status pro Schritt: Vorschlag, Bereit zur Ausführung, Ausgesetzt, Erledigt, Übersprungen – mit Fortschritt pro Kunde" },
+      { icon: "alert", text: "«Daten prüfen» findet Schritte, denen Daten fehlen – markiert als «Datenfehler» mit der genauen Ursache" },
+      { icon: "send", text: "«Ausführen» übergibt alle bereiten Schritte nach Bestätigung an das System ihrer Aktion – Druckerei, Kundencenter, Versand" },
+      { icon: "message", text: "Feedback vom Zielsystem (API-Schlüssel pro Aktion) oder direkt vom Kunden über einen signierten Link – auf einer Seite in Deinem Branding" },
+      { icon: "star", text: "Feedback Mgt: alle positiven Antworten (Lead, Chance, Interesse) und alle Absagen auf einen Blick, das Neueste zuerst" },
+      { icon: "users", text: "▲ / ▼ bei jedem Kunden: seine Antworten über alle Journeys – ein Klick zeigt sie in zwei Spalten" },
     ],
     visual: <RunVisual />,
+  },
+  {
+    id: "customizing",
+    label: "Customizing",
+    title: "Dein Modell, Deine Systeme – ohne Programmierung",
+    lead: "In der Administration richtest Du alles ein, was nexusMAUT kennt: Datenmodell, Schnittstellen, Aktionen, Texte und Erscheinungsbild.",
+    features: [
+      { icon: "sliders", text: "Kundenattribute, Produkt- und Dienstleistungstypen mit Positions-, Transaktions- und Tabellenattributen, Wertelisten" },
+      { icon: "server", text: "Services mit PUT- und GET-Attributen, Antworten auch als Liste – testen direkt in der Administration, Mock-Schalter bis die Schnittstelle steht" },
+      { icon: "send", text: "Aktionen mit Adresse, Inhaltsformat (formatiert oder Nur Text), Zeichengrenze und API-Schlüssel für das Feedback" },
+      { icon: "bolt", text: "Events mit Trigger-Service, Aktualisierung und ID-Bezug (Kunde, Position, Transaktion)" },
+      { icon: "layers", text: "Textbausteine und Branding: Schrift, Farben, Kopf- und Fusszeile für die Feedback-Seite" },
+      { icon: "users", text: "Benutzer und Rollen, Anmeldung (eigene oder nexusIdentity), E-Mail-Versand" },
+      { icon: "checklist", text: "Data Management für Uploads und das Logfile: jede Änderung mit wer, wann, vorher und nachher" },
+    ],
+    visual: <CustomizingVisual />,
   },
 ];
 
@@ -97,13 +99,16 @@ const STEPS = (mode: AuthMode): { title: string; text: string }[] => [
   mode === "local"
     ? { title: "Anmelden", text: "Mit E-Mail und Passwort. Eine Administratorin oder ein Administrator gibt Dir eine Rolle." }
     : { title: "Anmelden", text: "Mit Deinem nexusIdentity-Konto. Eine Administratorin oder ein Administrator gibt Dir eine Rolle." },
-  { title: "Daten aufbauen", text: "Kunden mit Positionen und Transaktionen erfassen oder als CSV, Excel oder JSON hochladen, Attribute und Services in der Administration einrichten." },
-  { title: "Zielgruppe finden", text: "Bedingungen festlegen, die Verteilung prüfen und als Kunden Selektion speichern." },
-  { title: "Journey starten", text: "Die Journey der Selektion zuweisen und jeden Kunden Schritt für Schritt begleiten." },
+  { title: "Einrichten und Daten laden", text: "Im Customizing Attribute, Produkttypen, Services und Aktionen festlegen; Kunden mit Positionen und Transaktionen hochladen." },
+  { title: "Zielgruppe analysieren", text: "Bedingungen festlegen, die Verteilung prüfen und als Kunden Selektion speichern." },
+  { title: "Journey definieren", text: "Schritte mit Aktion, Inhalt und Feedback-Optionen anlegen – und für einen echten Kunden testen." },
+  { title: "Begleiten und nachfassen", text: "Die Journey zuweisen, ausführen und im Feedback Mgt sehen, wo das nächste Geschäft wartet." },
 ];
 
 const BENEFITS: { icon: HomeIconName; title: string; text: string }[] = [
   { icon: "layers", title: "Schlank", text: "Keine monatelange Einführung: Kunden, Selektionen und Journeys – und Du legst los." },
+  { icon: "eye", title: "Zielgruppen verstehen", text: "Jede Auswahl mit Grafiken: wer gehört dazu, wie verteilen sich Alter, Produkte und Wertschriften." },
+  { icon: "star", title: "Potenziale ausschöpfen", text: "Jede Antwort wird zur Chance: Leads und Chancen auf einer Liste, Absagen respektiert." },
   { icon: "sliders", title: "Dein Datenmodell", text: "Attribute, Wertelisten, Produkt- und Servicetypen – alles in der Administration anpassbar, ohne Code." },
   { icon: "bolt", title: "Daten, wo sie entstehen", text: "Services holen Werte aus Deinen Systemen statt sie abzutippen – mit Mock, bis die Schnittstelle bereit ist." },
   { icon: "users", title: "Klare Rollen", text: "Editoren arbeiten mit Kunden und Journeys, Administratoren richten das Modell ein." },
@@ -119,7 +124,7 @@ const FAQ = (mode: AuthMode): { q: string; a: string }[] => [
   },
   {
     q: "Wer darf was?",
-    a: "Editoren verwalten Kunden, Positionen, Transaktionen, Kunden Selektionen und KundenJourneys. Administratoren richten zusätzlich Attribute, Wertelisten, Aktionen, Services, Events, Journey-Vorlagen und E-Mail ein, laden Daten hoch und vergeben die Rollen. Die Rechte werden bei jeder Anfrage auf dem Server geprüft.",
+    a: "Editoren verwalten Kunden, Positionen, Transaktionen, Kunden Selektionen und KundenJourneys und nutzen die Kundenanalyse. Administratoren richten zusätzlich das Customizing ein – Attribute, Wertelisten, Aktionen, Services, Events, Textbausteine, Branding, Journeys und E-Mail –, laden Daten hoch und vergeben die Rollen. Die Rechte werden bei jeder Anfrage auf dem Server geprüft.",
   },
   {
     q: "Verschickt nexusMAUT selbst E-Mails an Kunden?",
@@ -127,7 +132,15 @@ const FAQ = (mode: AuthMode): { q: string; a: string }[] => [
   },
   {
     q: "Was sind Platzhalter?",
-    a: "Stellen im Inhalt eines Schritts wie {{Kunde.Vorname}}, {{Position.konto.Saldo}} oder {{Service.Saldo.Betrag}}, die für jeden Kunden mit seinen Daten gefüllt werden. Listen aus Services lassen sich zählen, summieren oder als Block pro Zeile wiederholen.",
+    a: "Stellen im Inhalt eines Schritts wie {{Kunde.Vorname}}, {{Position.konto.Saldo}} oder {{Service.Saldo.Betrag}}, die für jeden Kunden mit seinen Daten gefüllt werden. Listen aus Services und Tabellen wie die Wertschriften eines Depots lassen sich zählen, summieren oder als Block pro Zeile wiederholen – z.B. {{#Position.depot.Wertschriften}} … {{/Position.depot.Wertschriften}}.",
+  },
+  {
+    q: "Wie bildet nexusMAUT Depots ab?",
+    a: "Als Position vom Typ Wertschriftendepot mit einer Tabelle «Wertschriften» (Titel, ISIN, Anzahl, Kurs, Wert); Käufe und Verkäufe sind die Transaktionen des Depots. Selektionen können auf die Wertschriften zugreifen – z.B. «hält ISIN …» oder «Summe Wert ≥ 500'000» – und Inhalte listen sie Zeile für Zeile auf. Tabellen lassen sich im Customizing für jeden Produkttyp definieren.",
+  },
+  {
+    q: "Was kann ich im Customizing anpassen?",
+    a: "Fast alles, was nexusMAUT kennt: Kundenattribute, Produkt- und Dienstleistungstypen mit ihren Positions-, Transaktions- und Tabellenattributen, Wertelisten, Aktionen, Services, Events, Textbausteine, das Branding der Feedback-Seite, Benutzer und Rollen, die Anmeldung und den E-Mail-Versand – ohne Programmierung. Jede Änderung landet im Logfile.",
   },
   {
     q: "Was passiert, wenn ein Service nicht erreichbar ist?",
@@ -212,8 +225,8 @@ export function Landing({ stats, authMode }: { stats: HomeStats; authMode: AuthM
             <span className="hp-accent">Im richtigen Moment.</span>
           </h1>
           <p className="hp-lead">
-            Finde Zielgruppen über Kundendaten, Positionen und Transaktionen, hole Werte aus Deinen Systemen dazu und begleite jeden Kunden mit
-            persönlichen Journeys – Schritt für Schritt.
+            Finde und verstehe Zielgruppen über Kundendaten, Positionen, Transaktionen und Wertschriften, begleite jeden Kunden mit persönlichen
+            Journeys – und mach aus jeder Antwort das nächste Geschäft.
           </p>
           <div className="hp-actions">
             <Link href="/login?return=%2F" className="btn btn-primary hp-btn">
@@ -347,7 +360,7 @@ export function Landing({ stats, authMode }: { stats: HomeStats; authMode: AuthM
       </section>
 
       <section className="hp-wrap hp-cta">
-        <p className="hp-title hp-title-m">Bereit für Deine erste Journey?</p>
+        <p className="hp-title hp-title-m">Bereit, Deine Kundenpotenziale auszuschöpfen?</p>
         <Link href="/login?return=%2F" className="btn btn-primary hp-btn">
           {loginLabel}
         </Link>
@@ -476,25 +489,99 @@ function CustomerVisual() {
   );
 }
 
-function RuleVisual() {
+function AnalysisVisual() {
+  const selections = [
+    { name: "Hält Nestlé", n: 29, on: true },
+    { name: "Sparer ohne Depot", n: 80, on: false },
+    { name: "Geburtstag in 30 Tagen", n: 14, on: false },
+  ];
+  const bars = [
+    { label: "bis 34", n: 8 },
+    { label: "35–54", n: 10 },
+    { label: "55+", n: 11 },
+  ];
   return (
-    <Window title="Kunden Selektion · Geburtstag & Vermögen">
-      <p className="hp-mini-head">
-        Treffer, wenn <b>alle Bedingungen</b> erfüllt sind:
-      </p>
-      <div className="hp-cond">
-        <span className="badge">Kunde</span> Geburtsdatum <b>Jahrestag in den nächsten 14 Tagen</b>
+    <Window title="Kundenanalyse und Selektionen">
+      <div className="hp-analysis">
+        <ul className="hp-analysis-nav">
+          <li className="muted">Kunden Selektionen</li>
+          {selections.map((s) => (
+            <li key={s.name} className={s.on ? "on" : undefined}>
+              <span>{s.name}</span>
+              <span className="muted">{s.n}</span>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <p className="hp-mini-head">
+            Ausgewählte Kunden <span className="badge badge-accent">29</span> von 250
+          </p>
+          <p className="hp-mini-head" style={{ marginBottom: 4 }}>
+            <b>Alter</b>
+          </p>
+          {bars.map((b) => (
+            <div key={b.label} className="analysis-bar-row">
+              <span className="analysis-bar-label">{b.label}</span>
+              <span className="analysis-bar-track">
+                <span style={{ width: `${(b.n / 11) * 100}%` }} />
+              </span>
+              <span className="analysis-bar-value">{b.n}</span>
+            </div>
+          ))}
+          <p className="hp-mini-head" style={{ margin: "10px 0 4px" }}>
+            <b>Wertschriften</b> · Summe Wert
+          </p>
+          <div className="analysis-bar-row">
+            <span className="analysis-bar-label">Nestlé N</span>
+            <span className="analysis-bar-track">
+              <span style={{ width: "100%" }} />
+            </span>
+            <span className="analysis-bar-value">31</span>
+          </div>
+        </div>
       </div>
-      <div className="hp-cond">
-        <span className="badge">Position</span> Konto mit Saldo <b>≥ 50&apos;000</b>: Anzahl ≥ 1
+    </Window>
+  );
+}
+
+function CustomizingVisual() {
+  const attrs = [
+    { name: "Depotnummer", type: "Text" },
+    { name: "Depotwert", type: "Zahl" },
+    { name: "Strategie", type: "Auswahlliste" },
+    { name: "Wertschriften", type: "Tabelle", cols: "Titel, ISIN, Anzahl, Kurs, Wert" },
+  ];
+  return (
+    <Window title="Administration · Positionsattribute von «Wertschriftendepot»">
+      <div className="hp-admin-tabs">
+        {["Kundenattribute", "Produkttypen", "Aktionen", "Textbausteine", "Branding", "Services", "Events", "Logfile"].map((t, i) => (
+          <span key={t} className={i === 1 ? "on" : undefined}>
+            {t}
+          </span>
+        ))}
       </div>
-      <div className="hp-cond">
-        <span className="badge">Transaktion</span> Kreditkarte, letzte 90 Tage: Summe Betrag <b>≥ 1&apos;000</b>
-      </div>
-      <div className="hp-mini-foot">
-        <span className="btn btn-sm">Treffer prüfen</span>
-        <strong className="hp-accent">12 von 1&apos;240 Kunden</strong>
-      </div>
+      <table className="hp-mini">
+        <thead>
+          <tr>
+            <th>Attribut</th>
+            <th>Typ</th>
+            <th>Spalten / Optionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {attrs.map((a) => (
+            <tr key={a.name}>
+              <td>
+                <strong>{a.name}</strong>
+              </td>
+              <td>
+                <span className={`badge ${a.cols ? "badge-accent" : ""}`}>{a.type}</span>
+              </td>
+              <td className="muted">{a.cols ?? (a.type === "Auswahlliste" ? "Einkommen, Ausgewogen, Wachstum" : "–")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Window>
   );
 }
@@ -508,11 +595,11 @@ function JourneyVisual() {
         <br />
         Ihr Sparkonto weist einen Saldo von <mark className="ph-filled">{"{{Position.sparkonto.Saldo}}"}</mark> aus.
         <br />
-        {"{{#Service.Depot.Positionen}}"}
+        {"{{#Position.depot.Wertschriften}}"}
         <br />
-        &nbsp;&nbsp;– <mark className="ph-filled">{"{{Name}}"}</mark>: <mark className="ph-filled">{"{{Kurs}}"}</mark>
+        &nbsp;&nbsp;– <mark className="ph-filled">{"{{Titel}}"}</mark>: <mark className="ph-filled">{"{{Anzahl}}"}</mark> Stück
         <br />
-        {"{{/Service.Depot.Positionen}}"}
+        {"{{/Position.depot.Wertschriften}}"}
       </div>
       <p className="hp-mini-head" style={{ marginTop: 10 }}>
         Test für Lea Meier:
@@ -525,41 +612,11 @@ function JourneyVisual() {
   );
 }
 
-function ServiceVisual() {
-  return (
-    <Window title="Service · Saldo">
-      <div className="hp-two">
-        <div>
-          <p className="hp-mini-head">Anfrage (PUT-Attribute)</p>
-          <pre className="hp-json">{`{
-  "Vorname": "Lea",
-  "Nachname": "Meier"
-}`}</pre>
-        </div>
-        <div>
-          <p className="hp-mini-head">Antwort → GET-Attribute</p>
-          <pre className="hp-json">{`{
-  "Saldo": 84250.00,
-  "Waehrung": "CHF"
-}`}</pre>
-        </div>
-      </div>
-      <div className="hp-mini-foot">
-        <span className="badge badge-ok">HTTP 200 · 84 ms</span>
-        <label className="switch-field" style={{ margin: 0 }}>
-          <input type="checkbox" role="switch" className="switch" readOnly checked={false} tabIndex={-1} />
-          <span className="small">Mock</span>
-        </label>
-      </div>
-    </Window>
-  );
-}
-
 function RunVisual() {
   const runs = [
-    { name: "Lea Meier", done: 3, total: 4, status: "aktiv", error: false },
-    { name: "Marco Keller", done: 1, total: 4, status: "aktiv", error: true },
-    { name: "Anna Studer", done: 4, total: 4, status: "abgeschlossen", error: false },
+    { name: "Lea Meier", done: 3, total: 4, status: "aktiv", error: false, pos: 2, neg: 0 },
+    { name: "Marco Keller", done: 1, total: 4, status: "aktiv", error: true, pos: 0, neg: 1 },
+    { name: "Anna Studer", done: 4, total: 4, status: "abgeschlossen", error: false, pos: 1, neg: 1 },
   ];
   return (
     <Window title="KundenJourneys · Onboarding">
@@ -568,6 +625,7 @@ function RunVisual() {
           <tr>
             <th>Kunde</th>
             <th>Fortschritt</th>
+            <th>Feedbacks</th>
             <th>Status</th>
           </tr>
         </thead>
@@ -585,6 +643,9 @@ function RunVisual() {
                   <div style={{ width: `${(r.done / r.total) * 100}%` }} />
                 </div>
               </td>
+              <td style={{ whiteSpace: "nowrap" }}>
+                <span className={`badge ${r.pos ? "badge-ok" : ""}`}>▲ {r.pos}</span> <span className={`badge ${r.neg ? "badge-danger" : ""}`}>▼ {r.neg}</span>
+              </td>
               <td>
                 <span className={`badge ${r.status === "aktiv" ? "badge-accent" : "badge-ok"}`}>{r.status}</span>
                 {r.error && <span className="badge badge-danger" style={{ marginLeft: 4 }}>Datenfehler 1</span>}
@@ -594,7 +655,7 @@ function RunVisual() {
         </tbody>
       </table>
       <div className="hp-feedback">
-        <span className="rating">★★★★★</span> «Sehr hilfreiche Beratung» – Lea Meier
+        <span className="badge badge-ok">Lead</span> «Termin vereinbart» <span className="rating">★★★★★</span> – Lea Meier
       </div>
     </Window>
   );

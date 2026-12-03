@@ -710,8 +710,8 @@ scripts/deck/screenshots [names…]`. Check slides with `qlmanage -p -o <dir> de
 - **Homepage** (`/`, `src/app/page.tsx`): logged out the public landing page
   (`src/components/home/Landing.tsx`, German, «Du»: hero with an animated
   customers → Selektion → Journey graphic, `StatsStrip` with live counts from
-  `homeStats()` counting up, the areas Kunden / Selektionen / Journeys /
-  Services / Begleiten with illustrated mini views – **fictional example data
+  `homeStats()` counting up, the areas (since 2026-12-03) Kunden & Daten / Kundenanalyse & Selektionen /
+  Journey-Definition / Kunden Journeys / Customizing (Administration, incl. Services) with illustrated mini views – **fictional example data
   only, never real customers** –, steps, benefits, FAQ, security); logged in the
   start page (`AppHome`): greeting, the «Heute» panel (`today()` in
   `src/lib/server/home.ts`: active KundenJourneys, open steps, steps with a data
