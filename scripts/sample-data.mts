@@ -37,6 +37,8 @@ const int = (min: number, max: number) => Math.floor(rnd() * (max - min + 1)) + 
 const pick = <T,>(list: readonly T[]) => list[Math.floor(rnd() * list.length)];
 const chance = (p: number) => rnd() < p;
 const round = (n: number, step: number) => Math.round(n / step) * step;
+/** rounded to `step`, without floating point residue (amounts) */
+const money = (n: number, step: number) => Number(round(n, step).toFixed(2));
 const digits = (n: number) => Array.from({ length: n }, () => int(0, 9)).join("");
 const DAY = 24 * 60 * 60 * 1000;
 const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
@@ -211,7 +213,7 @@ const ADVISORS = ["R. Meier", "S. Keller", "M. Bianchi", "C. Favre", "T. Huber"]
 const NOTES = ["Unterlagen nachreichen", "Offerte versandt", "Folgetermin vereinbart", "Kunde entscheidet bis Monatsende", "Keine weiteren Schritte"];
 
 // --- values from attribute name + type ---------------------------------------------
-type Def = { id: ObjectId; attribute: string; attributeType: AttrType; options: string[] };
+type Def = { id: ObjectId; attribute: string; attributeType: AttrType; options: string[]; list?: { columns: { attribute: string; attributeType: AttrType; options: string[] }[] } | null };
 type Ctx = { code: string; level: "position" | "trx" };
 
 const has = (name: string, ...words: string[]) => words.some((w) => name.toLowerCase().includes(w));
@@ -273,6 +275,38 @@ function valuesFor(defs: Def[], ctx: Ctx) {
   return out;
 }
 
+/**
+ * The securities of one depot: rows for its table attribute «Wertschriften» (by column name) and their Kauf / Verkauf
+ * as the depot's transaction values (by attribute name → id): 2–6 different securities, each with 1–5 trades in date
+ * order (the first a Kauf, a Verkauf never sells more than is held); Anzahl = what is held, Wert = Anzahl × Kurs.
+ */
+function securities(trxDefs: Def[]) {
+  const byName = (named: Record<string, string | number>) => {
+    const out: Record<string, string | number> = {};
+    for (const d of trxDefs) if (named[d.attribute] !== undefined) out[d.id.toHexString()] = named[d.attribute];
+    return out;
+  };
+  const rows: Record<string, string | number>[] = [];
+  const trx: Record<string, string | number>[] = [];
+  for (const [titel, isin] of [...STOCKS].sort(() => rnd() - 0.5).slice(0, int(2, 6))) {
+    const kurs = money(20 + rnd() * 480, 0.05);
+    const days = Array.from({ length: int(1, 5) }, () => pastDay(3 * 365)).sort();
+    let held = 0;
+    for (const [i, datum] of days.entries()) {
+      const sell = i > 0 && held > 1 && chance(0.35);
+      const anzahl = sell ? int(1, held - 1) : int(5, 150);
+      held += sell ? -anzahl : anzahl;
+      const preis = money(kurs * (0.75 + rnd() * 0.5), 0.05);
+      trx.push(byName({ Art: sell ? "Verkauf" : "Kauf", Datum: datum, Titel: titel, ISIN: isin, Anzahl: anzahl, Kurs: preis, Betrag: money(anzahl * preis, 0.05) }));
+    }
+    rows.push({ Titel: titel, ISIN: isin, Anzahl: held, Kurs: kurs, Wert: money(held * kurs, 0.05) });
+  }
+  // in date order (when there is a date attribute)
+  const dateAttr = trxDefs.find((d) => d.attribute === "Datum")?.id.toHexString();
+  if (dateAttr) trx.sort((a, b) => String(a[dateAttr] ?? "").localeCompare(String(b[dateAttr] ?? "")));
+  return { rows, trx };
+}
+
 // --- remove / create -----------------------------------------------------------------------
 async function removeSample(db: Db) {
   // sample types still used by real records stay (with their attributes)
@@ -331,6 +365,7 @@ async function ensureTypes(db: Db, now: Date) {
         attribute: a.attribute as string,
         attributeType: a.attributeType as AttrType,
         options: (a.options as string[]) ?? [],
+        list: (a.list as Def["list"]) ?? null,
       }));
     types.set(t.code as string, { label: t.label as string, position: await load("productServiceTypePositionAttributes"), trx: await load("productServiceTypeTrxAttributes") });
   }
@@ -380,18 +415,23 @@ async function create(db: Db) {
       if (!type || !type.position.length) continue; // type missing or without position attributes
       const names = PRODUCT_NAMES[code] ?? [type.label];
       products.push({ _id: new ObjectId(), customerId, name: pick(names), productServiceType: code, createdAt, updatedAt: createdAt, sample: true });
+      // a depot with the table «Wertschriften»: rows + their Kauf / Verkauf instead of random transactions
+      const securitiesTable = code === "depot" ? type.position.find((d) => d.list && d.attribute === "Wertschriften") : undefined;
       for (let p = 0; p < count; p++) {
         const positionId = new ObjectId();
-        positions.push({
-          _id: positionId,
-          customerId,
-          productServiceType: code,
-          values: valuesFor(type.position, { code, level: "position" }),
-          sort: (posSort += 10),
-          createdAt,
-          updatedAt: createdAt,
-          sample: true,
-        });
+        const values = valuesFor(type.position.filter((d) => !d.list), { code, level: "position" });
+        const position: Record<string, unknown> = { _id: positionId, customerId, productServiceType: code, values, sort: (posSort += 10), createdAt, updatedAt: createdAt, sample: true };
+        positions.push(position);
+        if (securitiesTable) {
+          const { rows, trx } = securities(type.trx);
+          position.tables = { [securitiesTable.id.toHexString()]: rows };
+          const totalAttr = type.position.find((d) => d.attribute === "Depotwert")?.id.toHexString();
+          if (totalAttr) values[totalAttr] = money(rows.reduce((sum, r) => sum + Number(r.Wert), 0), 0.05);
+          trx.forEach((tv, t) =>
+            transactions.push({ _id: new ObjectId(), positionId, customerId, values: tv, sort: (t + 1) * 10, createdAt, updatedAt: createdAt, sample: true }),
+          );
+          continue;
+        }
         if (!type.trx.length) continue;
         const [min, max] = TRX_RANGE[code] ?? [2, 8];
         const list = Array.from({ length: int(min, max) }, () => valuesFor(type.trx, { code, level: "trx" }));

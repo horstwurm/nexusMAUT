@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AttributeDef } from "./positions";
 import { buildRequest, isCustomerNumberAttribute, isIdAttribute, isUnavailable, listSpecProblem, mapResponse, mockResponse, randomResponse, usesCustomerNumbers, type ServiceAttrDef } from "./serviceCall";
 
-const def = (id: string, attribute: string, attributeType: AttributeDef["attributeType"], options: string[] = []): AttributeDef => ({
+const def = (id: string, attribute: string, attributeType: AttributeDef["attributeType"], options: string[] = []): ServiceAttrDef => ({
   id,
   attribute,
   attributeType,

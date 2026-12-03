@@ -53,7 +53,11 @@ await attrs(konto, "position", [["IBAN", "alpha"], ["Saldo", "num"], ["Eröffnet
 await attrs(konto, "trx", [["Datum", "date"], ["Buchungstext", "alpha"], ["Betrag", "num"]]);
 const depot = await domain("productServiceType", "depot", "Wertschriftendepot");
 await attrs(depot, "position", [["Depotnummer", "alpha"], ["Depotwert", "num"], ["Strategie", "list", ["Einkommen", "Ausgewogen", "Wachstum"]]]);
-await attrs(depot, "trx", [["Datum", "date"], ["Titel", "alpha"], ["Betrag", "num"]]);
+// the securities held: a table attribute; the transactions are their Kauf / Verkauf (rows and trades by sample-data.mts)
+const wertschriften = (await call(`/api/domains/${depot}/position-attributes`, {
+  body: { attribute: "Wertschriften", attributeType: "alpha", options: [], list: { columns: [["Titel", "alpha"], ["ISIN", "alpha"], ["Anzahl", "num"], ["Kurs", "num"], ["Wert", "num"]].map(([attribute, attributeType]) => ({ attribute, attributeType, options: [] })) } },
+})).json.id;
+await attrs(depot, "trx", [["Art", "list", ["Kauf", "Verkauf"]], ["Datum", "date"], ["Titel", "alpha"], ["ISIN", "alpha"], ["Anzahl", "num"], ["Kurs", "num"], ["Betrag", "num"]]);
 const hypo = await domain("productServiceType", "hypothek", "Hypothek");
 await attrs(hypo, "position", [["Betrag", "num"], ["Zinssatz %", "num"], ["Laufzeit bis", "date"]]);
 await attrs(hypo, "trx", [["Datum", "date"], ["Zins", "num"]]);
@@ -130,6 +134,10 @@ await rule("Kartenumsatz ≥ CHF 1'000 in 90 Tagen", "Aktive Kartenkunden", "all
   { level: "trx", type: "kreditkarte", filter: null, period: { dateAttrId: trxAttr("Datum"), days: 90 }, measure: "sum", sumAttrId: trxAttr("Betrag"), op: "gte", value: 1000 },
 ]);
 await rule("Top-Bonität", "Bonitätsstufe A aus der Bonitätsprüfung", "all", [{ level: "customer", field: "attribute", attrId: bonitaet, op: "eq", value: "A" }]);
+// a condition on the rows of the depots' table «Wertschriften» (Position «Wertschriftendepot» → «Bedingung auf»)
+await rule("Hält Nestlé", "Wertschriften mit ISIN CH0038863350", "all", [
+  { level: "table", type: "depot", attrId: wertschriften, filter: { column: "ISIN", op: "eq", value: "CH0038863350" }, measure: "count", sumColumn: null, op: "gte", value: 1 },
+]);
 
 // ---- journeys with steps and feedback options ----
 const journey = async (name, description, steps, journeyType = "campaign") => {

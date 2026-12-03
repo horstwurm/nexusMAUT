@@ -2,9 +2,11 @@
 // attribute>}}, {{Produkt.Name}}, {{Position.<type code>.<attribute>}},
 // {{Transaktion.<type code>.<attribute>}}, {{Service.<service name>.<GET
 // attribute>}} (what a service returns).
-// List results of a service (GET attribute of type «Liste»):
+// List results of a service (GET attribute of type «Liste») and table attributes of positions (e.g. the
+// securities of a depot – the rows of all positions of the type):
 //   {{Service.S.L.Anzahl}}  {{Service.S.L.Summe(Spalte)}}  {{Service.S.L.Erste.Spalte}}
 //   {{#Service.S.L}} … {{Spalte}} … {{/Service.S.L}}   – repeated per row (one level)
+//   {{Position.T.Tabelle.Anzahl}} …  {{#Position.T.Tabelle}} … {{/Position.T.Tabelle}}   – the same for tables
 // Conditions: {{#Wenn Kunde.Anrede = "Frau"}} … {{#Sonst …}} … {{#Sonst}} … {{/Wenn}} (conditions.ts)
 // The catalog lists what exists (built from the attributes defined in Admin);
 // unknown ones are flagged. Shared by server and editor; case-insensitive.
@@ -41,14 +43,14 @@ export type PlaceholderCategory = (typeof CATEGORIES)[number];
 export type PlaceholderGroup = { id: string; category: PlaceholderCategory; label: string; items: Placeholder[] };
 
 type Attr = { attribute: string; attributeType: AttributeType; options?: string[] };
-/** a service GET attribute – a value, or a list with columns */
+/** a service GET attribute or a position attribute – a value, or a list / table with columns */
 type ServiceGetAttr = Attr & { list?: { columns: Attr[] } | null };
 export type CatalogInput = {
   customerAttributes: Attr[];
   /** product/service types: code + label */
   types: { code: string; label: string }[];
-  /** type code → position / transaction attributes */
-  positionAttributes: Record<string, Attr[]>;
+  /** type code → position / transaction attributes (position attributes may be tables) */
+  positionAttributes: Record<string, ServiceGetAttr[]>;
   trxAttributes: Record<string, Attr[]>;
   /** services with what they return (GET attributes, values and lists) */
   services: { name: string; getAttributes: ServiceGetAttr[] }[];
@@ -59,9 +61,9 @@ export type CatalogInput = {
 export const token = (...path: string[]) => `{{${path.join(".")}}}`;
 const withOptions = (a: Attr) => (a.attributeType === "list" && a.options?.length ? { options: a.options } : {});
 
-/** The placeholders of a list result: block, count, sum per number column, first row per column. */
-function listItems(service: string, a: ServiceGetAttr & { list: { columns: Attr[] } }): Placeholder[] {
-  const name = `Service.${service}.${a.attribute}`;
+/** The placeholders of a list result / table (`owner` e.g. «Service.Depot» or «Position.depot»): block, count, sum per number column, first row per column. */
+function listItems(owner: string, a: ServiceGetAttr & { list: { columns: Attr[] } }): Placeholder[] {
+  const name = `${owner}.${a.attribute}`;
   const cols = a.list.columns;
   const sampleLine = `– ${cols.map((c) => `{{${c.attribute}}}`).join(" · ")}`;
   return [
@@ -135,7 +137,11 @@ export function buildCatalog(input: CatalogInput): PlaceholderGroup[] {
         id: `${idPrefix}:${t.code}`,
         category,
         label: `${labelPrefix} – ${t.label}`,
-        items: list.map((a) => ({ token: token(prefix, t.code, a.attribute), attribute: a.attribute, label: a.attribute, type: a.attributeType, ...withOptions(a) })),
+        items: list.flatMap((a): Placeholder[] =>
+          "list" in a && a.list
+            ? listItems(`${prefix}.${t.code}`, a as ServiceGetAttr & { list: { columns: Attr[] } })
+            : [{ token: token(prefix, t.code, a.attribute), attribute: a.attribute, label: a.attribute, type: a.attributeType, ...withOptions(a) }],
+        ),
       });
     }
   }
@@ -147,7 +153,7 @@ export function buildCatalog(input: CatalogInput): PlaceholderGroup[] {
       label: `Service – ${s.name}`,
       items: s.getAttributes.flatMap((a) =>
         a.list
-          ? listItems(s.name, a as ServiceGetAttr & { list: { columns: Attr[] } })
+          ? listItems(`Service.${s.name}`, a as ServiceGetAttr & { list: { columns: Attr[] } })
           : [{ token: token("Service", s.name, a.attribute), attribute: a.attribute, label: a.attribute, type: a.attributeType, ...withOptions(a) }],
       ),
     });

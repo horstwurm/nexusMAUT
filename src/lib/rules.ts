@@ -1,8 +1,8 @@
-// Rules (Regeln): customer segments defined by conditions on three levels –
-// the customer, its positions, its transactions. Pure evaluation shared by
-// server (matches) and tests; the page uses the operator lists and texts.
+// Rules (Regeln): customer segments defined by conditions on the customer, its positions, its
+// transactions and the rows of its positions' tables (e.g. the securities of a depot). Pure
+// evaluation shared by server (matches) and tests; the page uses the operator lists and texts.
 
-import type { PositionValue } from "./positions";
+import type { PositionValue, TableColumn, TableRow } from "./positions";
 import type { AttributeType } from "./typeAttributes";
 
 // --- operators --------------------------------------------------------------------
@@ -106,9 +106,28 @@ export type TrxCondition = {
   value: number;
 };
 
+/** A comparison on one column of a table row (by column name). */
+export type ColumnFilter = { column: string; op: Operator; value: RuleValue };
+
+/**
+ * «Count of the rows / sum of COLUMN over the rows of table ATTR of the positions of TYPE (matching FILTER) OP VALUE» –
+ * e.g. «Wertschriften with ISIN CH0038863350: Anzahl ≥ 1», «Wertschriften: Summe Wert ≥ 500'000».
+ */
+export type TableCondition = {
+  level: "table";
+  type: string;
+  /** the table attribute (position attribute with columns) */
+  attrId: string;
+  filter: ColumnFilter | null;
+  measure: "count" | "sum";
+  sumColumn: string | null;
+  op: Operator;
+  value: number;
+};
+
 // Service values are «Service» attributes (customer / position / trx) with
 // stored values – compared like any attribute (service conditions until 2026-11).
-export type Condition = CustomerCondition | PositionCondition | TrxCondition;
+export type Condition = CustomerCondition | PositionCondition | TrxCondition | TableCondition;
 export type Rule = { match: "all" | "any"; conditions: Condition[] };
 
 // --- data the evaluation works on -----------------------------------------------------
@@ -119,6 +138,8 @@ export type RuleContext = {
   today: string;
   /** attribute id → its type (customer, position and transaction attributes) */
   attributes: Map<string, AttrInfo>;
+  /** table attribute id → its columns (missing = no tables) */
+  tables?: Map<string, TableColumn[]>;
 };
 export type CustomerData = {
   name: string;
@@ -127,9 +148,10 @@ export type CustomerData = {
   dateOfBirth: string;
   /** customer attribute values */
   attributes: Record<string, PositionValue>;
-  positions: { type: string; values: Record<string, PositionValue> }[];
-  /** with the type of their position */
-  transactions: { type: string; values: Record<string, PositionValue> }[];
+  /** `id` – the position's id (Kundenanalyse: transactions of the picked positions) */
+  positions: { id?: string; type: string; values: Record<string, PositionValue>; tables?: Record<string, TableRow[]> }[];
+  /** with the type and id of their position */
+  transactions: { type: string; positionId?: string; values: Record<string, PositionValue> }[];
 };
 
 // --- evaluation -----------------------------------------------------------------------
@@ -227,12 +249,32 @@ export function compareNumber(n: number, op: Operator, target: number): boolean 
   }
 }
 
-/** A filter on an attribute that no longer exists matches nothing. */
-function passes(filter: AttrFilter | null, values: Record<string, PositionValue>, ctx: RuleContext) {
+/** A filter on an attribute that no longer exists matches nothing. (Also Kundenanalyse: which positions a condition picks.) */
+export function passes(filter: AttrFilter | null, values: Record<string, PositionValue>, ctx: RuleContext) {
   if (!filter) return true;
   const attr = ctx.attributes.get(filter.attrId);
   if (!attr) return false;
   return compareValue(attr.attributeType, values[filter.attrId], filter.op, filter.value, ctx.today);
+}
+
+/** Whether a transaction counts for a transaction condition: its type, the filter and the period («last N days»). */
+export function trxPicked(c: TrxCondition, t: CustomerData["transactions"][number], ctx: RuleContext): boolean {
+  if (t.type !== c.type || !passes(c.filter, t.values, ctx)) return false;
+  if (!c.period) return true;
+  const d = t.values[c.period.dateAttrId];
+  return typeof d === "string" && d >= addDays(ctx.today, -c.period.days) && d <= ctx.today;
+}
+
+/** The rows a table condition picks: of all positions of its type, passing its column filter (a deleted table / column: none). */
+export function tableRowsPicked(c: TableCondition, data: CustomerData, ctx: RuleContext): TableRow[] {
+  const columns = ctx.tables?.get(c.attrId);
+  if (!columns) return [];
+  const col = c.filter ? columns.find((x) => x.attribute.toLowerCase() === c.filter!.column.toLowerCase()) : null;
+  if (c.filter && !col) return [];
+  return data.positions
+    .filter((p) => p.type === c.type)
+    .flatMap((p) => p.tables?.[c.attrId] ?? [])
+    .filter((r) => !c.filter || compareValue(col!.attributeType, r[col!.attribute], c.filter.op, c.filter.value, ctx.today));
 }
 
 export function evaluateCondition(c: Condition, data: CustomerData, ctx: RuleContext): boolean {
@@ -250,13 +292,13 @@ export function evaluateCondition(c: Condition, data: CustomerData, ctx: RuleCon
     const n = data.positions.filter((p) => p.type === c.type && passes(c.filter, p.values, ctx)).length;
     return compareNumber(n, c.op, c.value);
   }
-  const from = c.period ? addDays(ctx.today, -c.period.days) : null;
-  const list = data.transactions.filter((t) => {
-    if (t.type !== c.type || !passes(c.filter, t.values, ctx)) return false;
-    if (!c.period) return true;
-    const d = t.values[c.period.dateAttrId];
-    return typeof d === "string" && d >= from! && d <= ctx.today;
-  });
+  if (c.level === "table") {
+    const rows = tableRowsPicked(c, data, ctx);
+    if (c.measure === "count") return compareNumber(rows.length, c.op, c.value);
+    const sum = rows.reduce((s, r) => s + (c.sumColumn && typeof r[c.sumColumn] === "number" ? (r[c.sumColumn] as number) : 0), 0);
+    return compareNumber(Math.round(sum * 100) / 100, c.op, c.value);
+  }
+  const list = data.transactions.filter((t) => trxPicked(c, t, ctx));
   if (c.measure === "count") return compareNumber(list.length, c.op, c.value);
   const sum = list.reduce((s, t) => {
     const v = c.sumAttrId ? t.values[c.sumAttrId] : undefined;

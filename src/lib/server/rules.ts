@@ -29,9 +29,9 @@ export async function loadRuleDataset(): Promise<RuleDataset> {
   const { customers, customerPositions, positionTransactions, positionAttributes, trxAttributes, customerAttributes } = await collections();
   const [cs, positions, transactions, pAttrs, tAttrs, cAttrs] = await Promise.all([
     customers.find({}, { collation: { locale: "de" } }).sort({ lastname: 1, name: 1 }).toArray(),
-    customerPositions.find({}, { projection: { customerId: 1, productServiceType: 1, values: 1 } }).toArray(),
+    customerPositions.find({}, { projection: { customerId: 1, productServiceType: 1, values: 1, tables: 1 } }).toArray(),
     positionTransactions.find({}, { projection: { customerId: 1, positionId: 1, values: 1 } }).toArray(),
-    positionAttributes.find({}, { projection: { attributeType: 1 } }).toArray(),
+    positionAttributes.find({}, { projection: { attributeType: 1, list: 1 } }).toArray(),
     trxAttributes.find({}, { projection: { attributeType: 1 } }).toArray(),
     customerAttributes.find({}, { projection: { attributeType: 1 } }).toArray(),
   ]);
@@ -53,14 +53,15 @@ export async function loadRuleDataset(): Promise<RuleDataset> {
   const typeOfPosition = new Map<string, string>();
   for (const p of positions) {
     typeOfPosition.set(p._id.toHexString(), p.productServiceType);
-    byCustomer.get(p.customerId.toHexString())?.positions.push({ type: p.productServiceType, values: p.values });
+    byCustomer.get(p.customerId.toHexString())?.positions.push({ id: p._id.toHexString(), type: p.productServiceType, values: p.values, tables: p.tables });
   }
   for (const t of transactions) {
     const type = typeOfPosition.get(t.positionId.toHexString());
-    if (type) byCustomer.get(t.customerId.toHexString())?.transactions.push({ type, values: t.values });
+    if (type) byCustomer.get(t.customerId.toHexString())?.transactions.push({ type, positionId: t.positionId.toHexString(), values: t.values });
   }
   const today = new Date().toISOString().slice(0, 10);
-  return { ctx: { today, attributes }, customers: out };
+  const tables = new Map(pAttrs.filter((a) => a.list).map((a) => [a._id.toHexString(), a.list!.columns]));
+  return { ctx: { today, attributes, tables }, customers: out };
 }
 
 /** Customers matching a rule, in name order. */

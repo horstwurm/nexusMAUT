@@ -78,6 +78,7 @@ export const toCustomerPosition = (p: CustomerPositionDoc): CustomerPosition => 
   customerId: p.customerId.toHexString(),
   productServiceType: p.productServiceType,
   values: p.values,
+  tables: p.tables ?? {},
   ...(p.serviceFetched && { serviceFetched: fetchedView(p.serviceFetched) }),
   uploadSource: p.uploadSource ?? null,
   uploadName: p.uploadName ?? null,

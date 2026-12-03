@@ -44,11 +44,14 @@ const LAST = [
   "Rochat", "Bernasconi", "Hess", "Vogel", "Sutter", "Ammann", "Zürcher", "Imhof", "Caduff", "Casutt", "Dubois", "Gasser", "Häfliger", "Rüegg",
 ];
 
-// --- types and their attributes (as in nexusMAUT: alpha | num | date | bool | list) --
+// --- types and their attributes (as in nexusMAUT: alpha | num | date | bool | list; tabelle with columns) --
 type AttrType = "alpha" | "num" | "date" | "bool" | "list";
-type Attr = { attribut: string; attributtyp: AttrType; optionen?: string[] };
+type Attr = { attribut: string; attributtyp: AttrType | "tabelle"; optionen?: string[]; spalten?: Attr[] };
 type TypeSpec = { code: string; label: string; produkte: string[]; position: Attr[]; trx: Attr[]; trxRange: [number, number] };
 const a = (attribut: string, attributtyp: AttrType, optionen?: string[]): Attr => ({ attribut, attributtyp, ...(optionen && { optionen }) });
+const table = (attribut: string, spalten: Attr[]): Attr => ({ attribut, attributtyp: "tabelle", spalten });
+/** a table's columns as text for the Typen sheet: «Titel:alpha|Art:list=Kauf/Verkauf» */
+const columnSpec = (x: Attr) => (x.spalten ?? []).map((c) => `${c.attribut}:${c.attributtyp}${c.optionen?.length ? `=${c.optionen.join("/")}` : ""}`).join("|");
 
 const TYPES: TypeSpec[] = [
   {
@@ -68,8 +71,13 @@ const TYPES: TypeSpec[] = [
   },
   {
     code: "depot", label: "Wertschriftendepot", produkte: ["Wertschriftendepot", "Fondsdepot", "Nachhaltigkeitsdepot"],
-    position: [a("Depotnummer", "alpha"), a("Depotwert", "num"), a("Strategie", "list", ["Einkommen", "Ausgewogen", "Wachstum"])],
-    trx: [a("Datum", "date"), a("Titel", "alpha"), a("Betrag", "num")], trxRange: [2, 10],
+    // the securities held: a table; the transactions are their Kauf / Verkauf (generated in `holdings`)
+    position: [
+      a("Depotnummer", "alpha"), a("Depotwert", "num"), a("Strategie", "list", ["Einkommen", "Ausgewogen", "Wachstum"]),
+      table("Wertschriften", [a("Titel", "alpha"), a("ISIN", "alpha"), a("Anzahl", "num"), a("Kurs", "num"), a("Wert", "num")]),
+    ],
+    trx: [a("Art", "list", ["Kauf", "Verkauf"]), a("Datum", "date"), a("Titel", "alpha"), a("ISIN", "alpha"), a("Anzahl", "num"), a("Kurs", "num"), a("Betrag", "num")],
+    trxRange: [0, 0],
   },
   {
     code: "hypothek", label: "Hypothek", produkte: ["Festhypothek", "SARON-Hypothek", "Variable Hypothek"],
@@ -103,7 +111,11 @@ const profile = () => {
   return PROFILES[0];
 };
 
-const STOCKS = ["Nestlé N", "Novartis N", "Roche GS", "UBS Group N", "Zurich Insurance N", "ABB N", "Lonza N", "Swiss Re N", "Sika N", "Logitech N"];
+const STOCKS: [title: string, isin: string][] = [
+  ["Nestlé N", "CH0038863350"], ["Novartis N", "CH0012005267"], ["Roche GS", "CH0012032048"], ["UBS Group N", "CH0244767585"],
+  ["Zurich Insurance N", "CH0011075394"], ["ABB N", "CH0012221716"], ["Lonza N", "CH0013841017"], ["Swiss Re N", "CH0126881561"],
+  ["Sika N", "CH0418792922"], ["Logitech N", "CH0025751329"],
+];
 const MERCHANTS = ["Migros", "Coop", "SBB", "Galaxus", "Zalando", "Denner", "Manor", "Swiss", "Spar", "Interdiscount", "Restaurant Krone", "Hotel Bellevue", "Digitec"];
 const BOOKINGS = ["Lohn", "Miete", "Krankenkasse", "Steuern", "Strom", "Telefon", "Bargeldbezug", "Twint", "Dauerauftrag Sparen"];
 const ADVISORS = ["R. Meier", "S. Keller", "M. Bianchi", "C. Favre", "T. Huber"];
@@ -138,20 +150,40 @@ function trxValues(code: string): Record<string, Value> {
     else if (t === "date") v[n] = pastDay(365);
     else if (n === "Buchungstext") v[n] = pick(BOOKINGS);
     else if (n === "Händler") v[n] = pick(MERCHANTS);
-    else if (n === "Titel") v[n] = pick(STOCKS);
     else if (n === "Notiz") v[n] = pick(NOTES);
     else if (n === "Dauer Minuten") v[n] = pick([30, 45, 60, 90]);
     else if (n === "Prämie") v[n] = round(40 + rnd() * 800, 5);
     else if (n === "Zins") v[n] = round(300 + rnd() * 2_500, 0.05);
     else if (n === "Betrag")
-      v[n] = code === "depot" ? round(500 + rnd() * 30_000, 0.05) : code === "kreditkarte" ? round(5 + rnd() ** 2 * 600, 0.05) : code === "sparkonto" ? round(50 + rnd() * 3_000, 50) : round(10 + rnd() ** 2 * 4_000, 0.05);
+      v[n] = code === "kreditkarte" ? round(5 + rnd() ** 2 * 600, 0.05) : code === "sparkonto" ? round(50 + rnd() * 3_000, 50) : round(10 + rnd() ** 2 * 4_000, 0.05);
   }
   return v;
 }
 
+/**
+ * The securities of one depot (rows of its table «Wertschriften»): 2–6 different securities, each with 1–5 Kauf / Verkauf transactions in date order
+ * (the first a Kauf, a Verkauf never sells more than is held). Anzahl = what is held after them, Wert = Anzahl × Kurs.
+ */
+function holdings() {
+  const stocks = [...STOCKS].sort(() => rnd() - 0.5).slice(0, int(2, 6));
+  return stocks.map(([titel, isin]) => {
+    const kurs = round(20 + rnd() * 480, 0.05);
+    const days = Array.from({ length: int(1, 5) }, () => pastDay(3 * 365)).sort();
+    let held = 0;
+    const trx = days.map((datum, i) => {
+      const sell = i > 0 && held > 1 && chance(0.35);
+      const anzahl = sell ? int(1, held - 1) : int(5, 150);
+      held += sell ? -anzahl : anzahl;
+      const preis = round(kurs * (0.75 + rnd() * 0.5), 0.05);
+      return { Art: sell ? "Verkauf" : "Kauf", Datum: datum, Titel: titel, ISIN: isin, Anzahl: anzahl, Kurs: preis, Betrag: round(anzahl * preis, 0.05) } as Record<string, Value>;
+    });
+    return { zeile: { Titel: titel, ISIN: isin, Anzahl: held, Kurs: kurs, Wert: round(held * kurs, 0.05) } as Record<string, Value>, trx };
+  });
+}
+
 // --- generate -------------------------------------------------------------------------
 type Customer = { kundennummer: string; vorname: string; nachname: string; geburtsdatum: string; anrede: "Frau" | "Herr" };
-type Position = { positionsnummer: string; kundennummer: string; typ: string; produkt: string; werte: Record<string, Value> };
+type Position = { positionsnummer: string; kundennummer: string; typ: string; produkt: string; werte: Record<string, Value>; tabellen?: Record<string, Record<string, Value>[]> };
 type Transaction = { transaktionsnummer: string; positionsnummer: string; kundennummer: string; typ: string; werte: Record<string, Value> };
 
 const kunden: Customer[] = [];
@@ -170,7 +202,16 @@ for (let i = 1; i <= CUSTOMERS; i++) {
   for (const [code, count] of profile().uses()) {
     for (let k = 0; k < count; k++) {
       const positionsnummer = `P${String(positionen.length + 1).padStart(6, "0")}`;
-      positionen.push({ positionsnummer, kundennummer, typ: code, produkt: pick(TYPE[code].produkte), werte: positionValues(code) });
+      const produkt = pick(TYPE[code].produkte);
+      const werte = positionValues(code);
+      positionen.push({ positionsnummer, kundennummer, typ: code, produkt, werte });
+      if (code === "depot") {
+        // the securities as rows of «Wertschriften», their Kauf / Verkauf as the depot's transactions; Depotwert = Σ Wert
+        const list = holdings();
+        positionen.at(-1)!.tabellen = { Wertschriften: list.map((h) => h.zeile) };
+        werte.Depotwert = round(list.reduce((sum, h) => sum + Number(h.zeile.Wert), 0), 0.05);
+        for (const h of list) for (const t of h.trx) transaktionen.push({ transaktionsnummer: "", positionsnummer, kundennummer, typ: code, werte: t });
+      }
       const [min, max] = TYPE[code].trxRange;
       for (let n = int(min, max); n > 0; n--) {
         transaktionen.push({ transaktionsnummer: `T${String(transaktionen.length + 1).padStart(7, "0")}`, positionsnummer, kundennummer, typ: code, werte: trxValues(code) });
@@ -184,19 +225,32 @@ transaktionen.sort((x, y) => x.positionsnummer.localeCompare(y.positionsnummer) 
 transaktionen.forEach((t, i) => (t.transaktionsnummer = `T${String(i + 1).padStart(7, "0")}`));
 
 // --- tables (CSV / Excel): fixed columns + one column per attribute name (union over the types) --
-const union = (level: "position" | "trx") => [...new Set(TYPES.flatMap((t) => t[level].map((x) => x.attribut)))];
+const union = (level: "position" | "trx") => [...new Set(TYPES.flatMap((t) => t[level].filter((x) => !x.spalten).map((x) => x.attribut)))];
 const typenRows = TYPES.flatMap((t) =>
   (["position", "trx"] as const).flatMap((level) =>
-    t[level].map((x) => ({ typ: t.code, bezeichnung: t.label, ebene: level === "position" ? "Position" : "Transaktion", attribut: x.attribut, attributtyp: x.attributtyp, optionen: (x.optionen ?? []).join("|") })),
+    t[level].map((x) => ({
+      typ: t.code,
+      bezeichnung: t.label,
+      ebene: level === "position" ? "Position" : "Transaktion",
+      attribut: x.attribut,
+      attributtyp: x.attributtyp,
+      optionen: x.spalten ? columnSpec(x) : (x.optionen ?? []).join("|"),
+    })),
   ),
+);
+// rows of the table attributes: one line per row, with its position and table
+const tableCols = [...new Set(TYPES.flatMap((t) => t.position.flatMap((x) => (x.spalten ?? []).map((c) => c.attribut))))];
+const tabellenRows = positionen.flatMap((p) =>
+  Object.entries(p.tabellen ?? {}).flatMap(([tabelle, rows]) => rows.map((r) => ({ positionsnummer: p.positionsnummer, kundennummer: p.kundennummer, tabelle, ...r }))),
 );
 const posCols = union("position");
 const trxCols = union("trx");
 const tables: { name: string; columns: string[]; rows: Record<string, Value>[] }[] = [
   { name: "Typen", columns: ["typ", "bezeichnung", "ebene", "attribut", "attributtyp", "optionen"], rows: typenRows },
   { name: "Kunden", columns: ["kundennummer", "vorname", "nachname", "geburtsdatum", "anrede"], rows: kunden },
-  { name: "Positionen", columns: ["positionsnummer", "kundennummer", "typ", "produkt", ...posCols], rows: positionen.map(({ werte, ...p }) => ({ ...p, ...werte })) },
+  { name: "Positionen", columns: ["positionsnummer", "kundennummer", "typ", "produkt", ...posCols], rows: positionen.map((p) => ({ positionsnummer: p.positionsnummer, kundennummer: p.kundennummer, typ: p.typ, produkt: p.produkt, ...p.werte })) },
   { name: "Transaktionen", columns: ["transaktionsnummer", "positionsnummer", "kundennummer", "typ", ...trxCols], rows: transaktionen.map(({ werte, ...t }) => ({ ...t, ...werte })) },
+  { name: "Tabellen", columns: ["positionsnummer", "kundennummer", "tabelle", ...tableCols], rows: tabellenRows },
 ];
 
 // --- write -----------------------------------------------------------------------------

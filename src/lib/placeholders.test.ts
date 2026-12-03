@@ -128,3 +128,39 @@ describe("list placeholders", () => {
     expect(plain).toBe("(2)\n- Nestlé: 98.4\n- Novartis: [kein Wert in dieser Zeile]\nEnde");
   });
 });
+
+describe("position tables", () => {
+  const catalog = buildCatalog({
+    customerAttributes: [],
+    types: [{ code: "depot", label: "Depot" }],
+    positionAttributes: {
+      depot: [
+        { attribute: "Depotnummer", attributeType: "alpha" },
+        { attribute: "Wertschriften", attributeType: "alpha", list: { columns: [{ attribute: "Titel", attributeType: "alpha" }, { attribute: "Wert", attributeType: "num" }] } },
+      ],
+    },
+    trxAttributes: {},
+    services: [],
+  });
+  it("offers block, count, sum of number columns and first row – no plain value", () => {
+    const tokens = catalog.find((g) => g.id === "position:depot")!.items.map((i) => i.token);
+    expect(tokens).toEqual([
+      "{{Position.depot.Depotnummer}}",
+      "{{#Position.depot.Wertschriften}}",
+      "{{Position.depot.Wertschriften.Anzahl}}",
+      "{{Position.depot.Wertschriften.Summe(Wert)}}",
+      "{{Position.depot.Wertschriften.Erste.Titel}}",
+      "{{Position.depot.Wertschriften.Erste.Wert}}",
+    ]);
+  });
+  it("renders a block per row with the columns", () => {
+    const segs = renderPlaceholders(
+      "{{#Position.depot.Wertschriften}}- {{Titel}}: {{Wert}}\n{{/Position.depot.Wertschriften}}",
+      catalog,
+      () => ({ value: null }),
+      () => ({ rows: [{ Titel: "Nestlé N", Wert: "2'843.40" }, { Titel: "ABB N", Wert: "84'511.35" }] }),
+    );
+    expect(segs.map((s) => (s.kind === "text" ? s.text : s.value)).join("")).toBe("- Nestlé N: 2'843.40\n- ABB N: 84'511.35\n");
+    expect(unknownPlaceholders("{{#Position.depot.Wertschriften}}{{Titel}}{{Fremd}}{{/Position.depot.Wertschriften}}", catalog)).toEqual(["{{Fremd}}"]);
+  });
+});

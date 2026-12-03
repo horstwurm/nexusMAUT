@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatValue, parseAttributeValues, parsePosition, parseValue, type AttributeDef } from "./positions";
+import { formatValue, parseAttributeValues, parsePosition, parsePositionInput, parseTables, parseValue, type AttributeDef } from "./positions";
 
 const def = (attributeType: AttributeDef["attributeType"], options: string[] = []): AttributeDef => ({
   id: attributeType,
@@ -57,5 +57,37 @@ describe("formatValue", () => {
     expect(formatValue(def("date"), "2026-01-31")).toBe("31.01.2026");
     expect(formatValue(def("bool"), true)).toBe("Ja");
     expect(formatValue(def("alpha"), undefined)).toBe("–");
+  });
+});
+
+describe("table attributes", () => {
+  const depot: AttributeDef[] = [
+    { id: "nr", attribute: "Depotnummer", attributeType: "alpha", options: [] },
+    {
+      id: "ws",
+      attribute: "Wertschriften",
+      attributeType: "alpha",
+      options: [],
+      list: {
+        columns: [
+          { attribute: "Titel", attributeType: "alpha", options: [] },
+          { attribute: "Anzahl", attributeType: "num", options: [] },
+          { attribute: "Art", attributeType: "list", options: ["Aktie", "Fonds"] },
+        ],
+      },
+    },
+  ];
+  it("checks every cell, drops empty rows and unknown columns", () => {
+    const r = parseTables(depot, { ws: [{ Titel: " Nestlé N ", Anzahl: "1'200", Art: "aktie", Fremd: "x" }, { Titel: "", Anzahl: "" }] });
+    expect(r).toEqual({ tables: { ws: [{ Titel: "Nestlé N", Anzahl: 1200, Art: "Aktie" }] } });
+  });
+  it("reports the row and column of a wrong cell", () => {
+    expect(parseTables(depot, { ws: [{ Titel: "A" }, { Anzahl: "viel" }] })).toEqual({ error: "«Wertschriften, Zeile 2: Anzahl»: Zahl erwartet" });
+    expect(parseTables(depot, { ws: "x" })).toEqual({ error: "«Wertschriften»: Zeilen erwartet" });
+  });
+  it("a position needs a value or a table row; values skip tables", () => {
+    expect(parsePositionInput(depot, {}, {})).toEqual({ error: "Mindestens ein Wert ist nötig" });
+    expect(parsePositionInput(depot, {}, { ws: [{ Titel: "A" }] })).toEqual({ values: {}, tables: { ws: [{ Titel: "A" }] } });
+    expect(parsePositionInput(depot, { nr: "D-1", ws: "ignored" }, {})).toEqual({ values: { nr: "D-1" }, tables: {} });
   });
 });

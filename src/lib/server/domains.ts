@@ -53,6 +53,7 @@ export const toTypeAttribute = (a: Omit<TypeAttributeDoc, "typeId"> & { typeId: 
   attributeType: a.attributeType,
   options: a.options,
   sort: a.sort,
+  ...(a.list && { list: { path: "", columns: a.list.columns } }),
   ...(a.service && { service: { serviceId: a.service.serviceId.toHexString(), attrId: a.service.attrId.toHexString() } }),
 });
 

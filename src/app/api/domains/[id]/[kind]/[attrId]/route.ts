@@ -23,8 +23,9 @@ async function target(ctx: Ctx) {
 
 export const PUT = route(async (req: Request, ctx: Ctx) => {
   await requireUser("admin");
-  const { col, filter } = await target(ctx);
+  const { kind, col, filter } = await target(ctx);
   const input = await resolveAttributeSource(await readJson(req, sourcedAttributeInput));
+  if (input.list && kind !== "position") throw new HttpError(400, "Tabellen gibt es nur bei Positionsattributen");
   let doc;
   try {
     doc = await col.findOneAndUpdate(filter, { $set: { ...input, updatedAt: new Date() } }, { returnDocument: "after" });
@@ -33,6 +34,12 @@ export const PUT = route(async (req: Request, ctx: Ctx) => {
     throw err;
   }
   if (!doc) throw new HttpError(404, "Nicht gefunden");
+  if (kind === "position") {
+    // a table holds rows, a simple attribute a value – what no longer fits leaves the positions
+    const { customerPositions } = await collections();
+    const key = `${input.list ? "values" : "tables"}.${filter._id.toHexString()}`;
+    await customerPositions.updateMany({ [key]: { $exists: true } }, { $unset: { [key]: "" } });
+  }
   return Response.json(toTypeAttribute(doc), { headers: NO_STORE });
 });
 
@@ -56,5 +63,9 @@ export const DELETE = route(async (_req: Request, ctx: Ctx) => {
   const meta = `serviceFetched.${filter._id.toHexString()}`;
   const holders = kind === "position" ? customerPositions : positionTransactions;
   await holders.updateMany({ $or: [{ [key]: { $exists: true } }, { [meta]: { $exists: true } }] }, { $unset: { [key]: "", [meta]: "" } });
+  if (kind === "position") {
+    const rows = `tables.${filter._id.toHexString()}`;
+    await customerPositions.updateMany({ [rows]: { $exists: true } }, { $unset: { [rows]: "" } });
+  }
   return new Response(null, { status: 204 });
 });

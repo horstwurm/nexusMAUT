@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { ObjectId } from "mongodb";
 import { dateOfBirthError, dayToDb } from "@/lib/customers";
 import { CODE_RE } from "@/lib/domains";
-import { parseValue, type AttributeDef, type PositionValue, type PositionValues } from "@/lib/positions";
+import { columnDef, parseValue, type AttributeDef, type PositionTables, type PositionValue, type PositionValues, type TableColumn, type TableRow } from "@/lib/positions";
 import { ATTRIBUTE_TYPES, type AttributeType } from "@/lib/typeAttributes";
 import type { UploadReport, UploadResult } from "@/lib/types";
 import { fromJson, fromTables, guessAttribute, normalizeRaw, parseCsv, tableFromGrid, type Table, type UploadData } from "@/lib/uploadData";
@@ -101,16 +101,20 @@ async function uploadDeletion(uploadIds: ObjectId[]) {
   return { uploads, names, customerIds, positionIds, trxFilter, counts: { customers: customerIds.length, positions: positionIds.length, transactions, customerJourneys } };
 }
 type Level = "position" | "trx";
-/** an attribute as the upload will have it: existing (id) or to be created */
-type Def = { name: string; type: AttributeType; options: string[]; id: ObjectId | null; service: boolean };
+/** an attribute as the upload will have it: existing (id) or to be created; `columns` = a table */
+type Def = { name: string; type: AttributeType; options: string[]; id: ObjectId | null; service: boolean; columns?: TableColumn[] };
 type TypePlan = { code: string; label: string; typeId: ObjectId | null; position: Def[]; trx: Def[]; deleteIds: Record<Level, ObjectId[]> };
 type Plan = {
   types: TypePlan[];
   /** existing list attributes that get more options */
   extendOptions: { level: Level; id: ObjectId; options: string[] }[];
+  /** existing table attributes that get more columns */
+  extendColumns: { id: ObjectId; columns: TableColumn[] }[];
+  /** rows of table attributes: position key, table (attribute name, lower case), the checked row */
+  tableRows: { positionKey: string; table: string; row: TableRow }[];
   customerAttrs: Def[];
   customers: { key: string; name: string; lastname: string; dob: string; values: Record<string, PositionValue> }[];
-  positions: { key: string; customerKey: string; type: string; values: Record<string, PositionValue> }[];
+  positions: { key: string; customerKey: string; type: string; values: Record<string, PositionValue>; label: string }[];
   transactions: { key: string; positionKey: string; values: Record<string, PositionValue> }[];
   products: { customerKey: string; type: string; name: string }[];
 };
@@ -140,7 +144,14 @@ export async function planUpload(src: { source: UploadSource; files: string[]; d
     c.customerAttributes.find().sort({ sort: 1 }).toArray(),
   ]);
   const docsOf = (level: Level, typeId: ObjectId) => (level === "position" ? posDocs : trxDocs).filter((a) => a.typeId.equals(typeId));
-  const fromDoc = (a: TypeAttributeDoc | Omit<TypeAttributeDoc, "typeId">): Def => ({ name: a.attribute, type: a.attributeType, options: a.options ?? [], id: a._id, service: Boolean(a.service) });
+  const fromDoc = (a: TypeAttributeDoc | Omit<TypeAttributeDoc, "typeId">): Def => ({
+    name: a.attribute,
+    type: a.attributeType,
+    options: a.options ?? [],
+    id: a._id,
+    service: Boolean(a.service),
+    ...(a.list && { columns: a.list.columns }),
+  });
   const fileTypes = new Map((data.types ?? []).map((t) => [t.code, t]));
   const types = new Map<string, TypePlan>();
   for (const t of typeDocs) {
@@ -156,6 +167,7 @@ export async function planUpload(src: { source: UploadSource; files: string[]; d
   }
   if (opts.deleteAttributes && !data.types) warnings.push("Die Quelle enthält keine Typen – «Bestehende Attribute löschen» hat deshalb keine Wirkung.");
   const extendOptions: Plan["extendOptions"] = [];
+  const extendColumns: Plan["extendColumns"] = [];
   const newTypes: string[] = [];
   const newAttributes: string[] = [];
   for (const ft of data.types ?? []) {
@@ -174,8 +186,26 @@ export async function planUpload(src: { source: UploadSource; files: string[]; d
         const have = tp[level].find((d) => lc(d.name) === lc(fa.name));
         const levelName = level === "position" ? "Position" : "Transaktion";
         if (!have) {
-          tp[level].push({ name: fa.name, type: fa.type, options: fa.options, id: null, service: false });
-          newAttributes.push(`${tp.label} · ${levelName}: ${fa.name} (${typeLabel(fa.type)})`);
+          tp[level].push({ name: fa.name, type: fa.type, options: fa.options, id: null, service: false, ...(fa.columns && { columns: fa.columns }) });
+          newAttributes.push(
+            `${tp.label} · ${levelName}: ${fa.name} (${fa.columns ? `Tabelle: ${fa.columns.map((c) => c.attribute).join(", ")}` : typeLabel(fa.type)})`,
+          );
+        } else if (Boolean(have.columns) !== Boolean(fa.columns)) {
+          const kindOf = (d: { columns?: unknown; type: AttributeType }) => (d.columns ? "Tabelle" : typeLabel(d.type));
+          err(`Typ «${tp.code}», ${levelName}sattribut «${fa.name}»: in nexusMAUT ${kindOf(have)}, in der Quelle ${kindOf(fa)} – «Bestehende Attribute löschen» einschalten oder Quelle anpassen`);
+        } else if (have.columns && fa.columns) {
+          // a table: same-named columns must have the same type, new ones are added
+          for (const fc of fa.columns) {
+            const hc = have.columns.find((c) => lc(c.attribute) === lc(fc.attribute));
+            if (hc && hc.attributeType !== fc.attributeType)
+              err(`Typ «${tp.code}», Tabelle «${fa.name}», Spalte «${fc.attribute}»: in nexusMAUT ${typeLabel(hc.attributeType)}, in der Quelle ${typeLabel(fc.attributeType)}`);
+          }
+          const missing = fa.columns.filter((fc) => !have.columns!.some((c) => lc(c.attribute) === lc(fc.attribute)));
+          if (missing.length && have.id) {
+            have.columns = [...have.columns, ...missing];
+            extendColumns.push({ id: have.id, columns: have.columns });
+            warnings.push(`Typ «${tp.code}», Tabelle «${fa.name}»: Spalten ${missing.map((m) => `«${m.attribute}»`).join(", ")} werden ergänzt`);
+          }
         } else if (have.type !== fa.type) {
           err(`Typ «${tp.code}», ${levelName}sattribut «${fa.name}»: in nexusMAUT ${typeLabel(have.type)}, in der Quelle ${typeLabel(fa.type)} – «Bestehende Attribute löschen» einschalten oder Quelle anpassen`);
         } else if (fa.type === "list") {
@@ -261,15 +291,48 @@ export async function planUpload(src: { source: UploadSource; files: string[]; d
       continue;
     }
     if (p.key) positionKeys.set(p.key, p.type);
-    const values = parseValues(tp.position, p.values, label, (k) => `Typ «${p.type}» hat kein Positionsattribut «${k}»`);
-    if (!Object.keys(values).length) err(`${label}: mindestens ein Wert ist nötig`);
-    positions.push({ key: p.key, customerKey: p.customerKey, type: p.type, values });
+    const values = parseValues(
+      tp.position.filter((d) => !d.columns),
+      p.values,
+      label,
+      (k) => (tp.position.some((d) => d.columns && lc(d.name) === lc(k)) ? `«${k}» ist eine Tabelle – ihre Zeilen gehören in «Tabellen»` : `Typ «${p.type}» hat kein Positionsattribut «${k}»`),
+    );
+    positions.push({ key: p.key, customerKey: p.customerKey, type: p.type, values, label });
     const pk = `${p.customerKey}\u0000${p.type}\u0000${lc(p.product)}`;
     if (p.product && !productKeys.has(pk)) {
       productKeys.add(pk);
       products.push({ customerKey: p.customerKey, type: p.type, name: p.product });
     }
   }
+
+  // -- rows of table attributes (by positionsnummer and table name)
+  const tableRows: Plan["tableRows"] = [];
+  for (const r of data.tableRows) {
+    const type = positionKeys.get(r.positionKey);
+    if (!type) {
+      err(`${r.label}: Positionsnummer «${r.positionKey}» gibt es in den Positionen nicht`);
+      continue;
+    }
+    const def = types.get(type)!.position.find((d) => d.columns && lc(d.name) === lc(r.table));
+    if (!def) {
+      err(`${r.label}: Typ «${type}» hat keine Tabelle «${r.table}»`);
+      continue;
+    }
+    const row: TableRow = {};
+    for (const [k, v] of Object.entries(r.values)) {
+      const col = def.columns!.find((c) => lc(c.attribute) === lc(k));
+      if (!col) {
+        if (v !== null && v !== undefined && String(v).trim() !== "") err(`${r.label}: Tabelle «${def.name}» hat keine Spalte «${k.trim()}»`);
+        continue;
+      }
+      const parsed = parseValue(columnDef(col, `${def.name}: ${col.attribute}`), normalizeRaw(v, col.attributeType));
+      if ("error" in parsed) err(`${r.label}: ${parsed.error}`);
+      else if (parsed.value !== null) row[col.attribute] = parsed.value;
+    }
+    if (Object.keys(row).length) tableRows.push({ positionKey: r.positionKey, table: lc(def.name), row });
+  }
+  const withRows = new Set(tableRows.map((r) => r.positionKey));
+  for (const p of positions) if (!Object.keys(p.values).length && !(p.key && withRows.has(p.key))) err(`${p.label}: mindestens ein Wert ist nötig`);
 
   // -- transactions
   const transactions: Plan["transactions"] = [];
@@ -324,7 +387,7 @@ export async function planUpload(src: { source: UploadSource; files: string[]; d
   const report: UploadReport = {
     source,
     files: src.files,
-    counts: { customers: customers.length, positions: positions.length, transactions: transactions.length, products: products.length },
+    counts: { customers: customers.length, positions: positions.length, transactions: transactions.length, products: products.length, tableRows: tableRows.length },
     newTypes,
     newAttributes,
     newCustomerAttributes,
@@ -341,7 +404,7 @@ export async function planUpload(src: { source: UploadSource; files: string[]; d
     errorCount,
     warnings,
   };
-  return { report, plan: { types: [...types.values()], extendOptions, customerAttrs, customers, positions, transactions, products } };
+  return { report, plan: { types: [...types.values()], extendOptions, extendColumns, tableRows, customerAttrs, customers, positions, transactions, products } };
 }
 
 // ---- writing ----------------------------------------------------------------------------
@@ -467,12 +530,23 @@ export async function runUpload(
       for (const d of t[level].filter((x) => !x.id)) {
         d.id = new ObjectId();
         sort += 10;
-        await col.insertOne({ _id: d.id, typeId: t.typeId, attribute: d.name, attributeType: d.type, options: d.options, sort, createdAt: now, updatedAt: now });
+        await col.insertOne({
+          _id: d.id,
+          typeId: t.typeId,
+          attribute: d.name,
+          attributeType: d.type,
+          options: d.options,
+          ...(d.columns && { list: { columns: d.columns } }),
+          sort,
+          createdAt: now,
+          updatedAt: now,
+        });
         attrsCreated++;
       }
     }
   }
   for (const e of plan.extendOptions) await (e.level === "position" ? c.positionAttributes : c.trxAttributes).updateOne({ _id: e.id }, { $set: { options: e.options, updatedAt: now } });
+  for (const e of plan.extendColumns) await c.positionAttributes.updateOne({ _id: e.id }, { $set: { list: { columns: e.columns }, updatedAt: now } });
   const lastCa = await c.customerAttributes.find().sort({ sort: -1 }).limit(1).next();
   let caSort = lastCa?.sort ?? 0;
   for (const d of plan.customerAttrs.filter((x) => !x.id)) {
@@ -503,6 +577,15 @@ export async function runUpload(
       updatedAt: now,
     };
   });
+  // table rows per position key → { attribute id: rows }
+  const tablesOf = new Map<string, PositionTables>();
+  for (const r of plan.tableRows) {
+    const p = plan.positions.find((x) => x.key === r.positionKey)!;
+    const id = typeOf.get(p.type)!.position.find((d) => d.columns && lc(d.name) === r.table)!.id!.toHexString();
+    const tables = tablesOf.get(r.positionKey) ?? {};
+    (tables[id] ??= []).push(r.row);
+    tablesOf.set(r.positionKey, tables);
+  }
   const positionIds = new Map<string, { _id: ObjectId; customerId: ObjectId }>();
   const posSort = new Map<string, number>();
   const positionDocs: CustomerPositionDoc[] = plan.positions.map((p) => {
@@ -517,6 +600,7 @@ export async function runUpload(
       ...(p.key && { externalId: p.key }),
       productServiceType: p.type,
       values: byId(typeOf.get(p.type)!.position, p.values),
+      ...(p.key && tablesOf.has(p.key) && { tables: tablesOf.get(p.key)! }),
       ...origin,
       sort,
       createdAt: now,

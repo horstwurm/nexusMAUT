@@ -5,7 +5,16 @@ Marketing-Automation für die nexus-Anwendungen – live auf <https://nexus-maut
 - **Kunden** mit Produkten, Positionen, Transaktionen und eigenen Attributen; jeder Datensatz
   kann eine eindeutige **ID** haben (z.B. Kundennummer, aus dem Upload übernommen);
   «Service»-Attribute holen Werte aus anderen Systemen (mit Mock-Schalter).
-- **Kunden Selektionen** finden Zielgruppen über Kunde, Positionen und Transaktionen.
+- **Tabellen in Positionen:** ein Positionsattribut kann eine Tabelle mit eigenen Spalten sein –
+  z.B. die **Wertschriften eines Depots** (Titel, ISIN, Anzahl, Kurs, Wert); Kauf und Verkauf sind
+  die Transaktionen des Depots. Erfassen im Positionsdialog, Upload als Blatt «Tabellen»,
+  Platzhalter `{{#Position.depot.Wertschriften}} … {{/…}}`, `Summe(Wert)`.
+- **Kundenanalyse und Selektionen:** links die Kunden Selektionen (anklicken lädt sie), rechts die
+  Bedingungen und die Analyse – Anzahl und Balkengrafiken zu Alter, Kundenattributen, Produkten
+  und den gewählten Positionen, Transaktionen oder Wertschriften; «Kunden anzeigen» listet die
+  Kunden mit Positionen und Transaktionen, «Selektion speichern» / «Selektion löschen».
+  Bedingungen über Kunde, Positionen, Transaktionen und Tabellenzeilen (z.B. «hält ISIN …»,
+  «Summe Wert ≥ 500'000»; bei Depots unter «Bedingung auf»).
 - **Journeys** sind Folgen von Schritten: Aktion, Inhalt mit Platzhaltern und
   **Feedback-Optionen** (Lead, Chance, Interesse, Indifferent, Kein Interesse aktuell,
   Kein Interesse).
@@ -109,7 +118,7 @@ Für nexusIdentity dort eine *vertrauliche* Anwendung anlegen mit Redirect-URI
 
 ## Verkaufspräsentation
 
-[`nexusMAUT-Uebersicht.pptx`](nexusMAUT-Uebersicht.pptx) – 25 Folien auf Deutsch, erzeugt mit
+[`nexusMAUT-Uebersicht.pptx`](nexusMAUT-Uebersicht.pptx) – 27 Folien auf Deutsch, erzeugt mit
 `node scripts/deck/build-deck.cjs`. Die Screenshots stammen aus einer Demo-Datenbank mit
 fiktiven Kunden, nie aus den produktiven Daten (Ablauf in [CLAUDE.md](CLAUDE.md)).
 

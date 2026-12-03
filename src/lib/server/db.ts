@@ -8,7 +8,7 @@ import type { DomainName } from "@/lib/domains";
 import { OLD_MEANINGS, type FeedbackMeaning } from "@/lib/feedbackOptions";
 import type { StepStatus } from "@/lib/stepStatus";
 import type { UploadSource } from "@/lib/uploads";
-import type { PositionValues } from "@/lib/positions";
+import type { PositionTables, PositionValues, TableColumn } from "@/lib/positions";
 import type { Condition } from "@/lib/rules";
 import type { ListSpec } from "@/lib/serviceCall";
 import type { AttributeType } from "@/lib/typeAttributes";
@@ -150,6 +150,8 @@ export type TypeAttributeDoc = {
   options: string[];
   /** customer / position / trx attributes: value fetched from a service (read-only in forms) */
   service?: ServiceSource | null;
+  /** position attributes: a table with these columns (rows in `customerPositions.tables`); attributeType then "alpha" */
+  list?: { columns: TableColumn[] } | null;
   sort: number;
   createdAt: Date;
   updatedAt: Date;
@@ -179,6 +181,8 @@ export type CustomerPositionDoc = {
   /** code of domain `productServiceType` */
   productServiceType: string;
   values: PositionValues;
+  /** rows of the type's table attributes: attribute id → rows (column name → value); missing = none */
+  tables?: PositionTables;
   serviceFetched?: ServiceFetched;
   /** loaded by an upload (Admin → Data Management); missing = entered by hand */
   uploadSource?: UploadSource;

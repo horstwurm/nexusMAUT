@@ -94,3 +94,48 @@ describe("guessAttribute", () => {
     expect(guessAttribute(["01.02.1990"])).toEqual({ type: "date", options: [] });
   });
 });
+
+describe("table attributes", () => {
+  const typen = {
+    name: "Typen",
+    rows: [
+      { typ: "depot", bezeichnung: "Depot", ebene: "Position", attribut: "Depotnummer", attributtyp: "alpha", optionen: "" },
+      { typ: "depot", bezeichnung: "Depot", ebene: "Position", attribut: "Wertschriften", attributtyp: "tabelle", optionen: "Titel:alpha|Anzahl:num|Art:list=Aktie/Fonds" },
+    ],
+  };
+  it("reads the columns from the options and the rows from «Tabellen»", () => {
+    const d = fromTables([
+      typen,
+      { name: "Kunden", rows: [] },
+      { name: "Tabellen", rows: [{ positionsnummer: "P1", tabelle: "Wertschriften", Titel: "Nestlé N", Anzahl: 10, Art: "" }] },
+    ]);
+    expect(d.problems).toEqual([]);
+    expect(d.types![0].position[1]).toEqual({
+      name: "Wertschriften",
+      type: "alpha",
+      options: [],
+      columns: [
+        { attribute: "Titel", attributeType: "alpha", options: [] },
+        { attribute: "Anzahl", attributeType: "num", options: [] },
+        { attribute: "Art", attributeType: "list", options: ["Aktie", "Fonds"] },
+      ],
+    });
+    expect(d.tableRows).toEqual([{ row: 2, label: "Tabellen Zeile 2", positionKey: "P1", table: "Wertschriften", values: { Titel: "Nestlé N", Anzahl: 10, Art: "" } }]);
+  });
+  it("tables only on the position level; unknown column types reported", () => {
+    const d = fromTables([
+      { name: "Typen", rows: [{ typ: "depot", ebene: "Transaktion", attribut: "X", attributtyp: "tabelle", optionen: "A:alpha" }, { typ: "depot", ebene: "Position", attribut: "Y", attributtyp: "tabelle", optionen: "A:wort" }] },
+      { name: "Kunden", rows: [] },
+    ]);
+    expect(d.problems).toHaveLength(2);
+  });
+  it("JSON: columns as «spalten», rows nested in the position", () => {
+    const d = fromJson({
+      typen: [{ code: "depot", positionsattribute: [{ attribut: "Wertschriften", attributtyp: "tabelle", spalten: [{ attribut: "Titel", attributtyp: "alpha" }] }] }],
+      kunden: [],
+      positionen: [{ positionsnummer: "P1", kundennummer: "K1", typ: "depot", werte: {}, tabellen: { Wertschriften: [{ Titel: "A" }, { Titel: "B" }] } }],
+    });
+    expect(d.types![0].position[0].columns).toEqual([{ attribute: "Titel", attributeType: "alpha", options: [] }]);
+    expect(d.tableRows.map((r) => [r.positionKey, r.table, r.values.Titel])).toEqual([["P1", "Wertschriften", "A"], ["P1", "Wertschriften", "B"]]);
+  });
+});

@@ -301,7 +301,7 @@ export function InitialUpload() {
                   <strong>{n(confirm.counts.customers)}</strong> Kunden werden angelegt
                 </p>
                 <p className="small">
-                  mit {n(confirm.counts.positions)} Positionen, {n(confirm.counts.transactions)} Transaktionen und {n(confirm.counts.products)} Produkten
+                  mit {n(confirm.counts.positions)} Positionen{confirm.counts.tableRows ? ` (${n(confirm.counts.tableRows)} Tabellenzeilen)` : ""}, {n(confirm.counts.transactions)} Transaktionen und {n(confirm.counts.products)} Produkten
                   {confirm.newTypes.length + confirm.newAttributes.length + confirm.newCustomerAttributes.length > 0 &&
                     ` – dazu ${confirm.newTypes.length} neue Typen und ${confirm.newAttributes.length + confirm.newCustomerAttributes.length} neue Attribute`}
                   .
@@ -421,6 +421,7 @@ function UploadReportView({ result: r, compact = false }: { result: UploadResult
               ["Positionen", r.counts.positions],
               ["Transaktionen", r.counts.transactions],
               ["Produkte", r.counts.products],
+              ...(r.counts.tableRows ? ([["Tabellenzeilen", r.counts.tableRows]] as const) : []),
             ] as const
           ).map(([label, v]) => (
             <div key={label}>

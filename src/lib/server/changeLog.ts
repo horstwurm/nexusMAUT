@@ -51,7 +51,7 @@ const ROUTES: [string, Spec][] = [
   ["journeys/:", { area: "Journey", col: "journeys", name: (d) => d.name, link: () => "/journeys" }],
   ["journeys/:/steps/:", { area: "Journey-Schritt", col: "journeySteps", name: (d) => short(d.content, 50) || "Schritt", link: () => "/journeys" }],
   ["journeys/:/steps/:/feedback-options/:", { area: "Feedback-Option", col: "feedbackOptions", name: (d) => d.option, link: () => "/journeys" }],
-  ["rules/:", { area: "Kunden Selektion", col: "rules", name: (d) => d.name, link: () => "/rules" }],
+  ["rules/:", { area: "Kunden Selektion", col: "rules", name: (d) => d.name, link: () => "/analysis" }],
   ["customer-journeys/:", { area: "KundenJourney", col: "customerJourneys", name: () => "KundenJourney", link: (d) => (d.journeyId ? `/customer-journeys?journey=${d.journeyId}` : null) }],
   ["customer-journeys/:/steps/:", { area: "KundenJourney-Schritt", col: "customerJourneySteps", name: (d) => short(d.template, 50) || "Schritt" }],
   ["customer-journeys/:/steps/:/feedbacks/:", { area: "Kundenfeedback", col: "customerFeedbacks", name: (d) => short(d.feedback) }],
@@ -80,7 +80,7 @@ const SETTINGS: Record<string, string> = { "settings/auth": "Anmeldung", "settin
 
 /** Not logged at all: reads disguised as POST, tests, logins, the upload (logs itself). */
 // feedback/: the public feedback page logs itself (api/feedback/[token])
-const SKIP = [/^auth\//, /^feedback\//, /\/test$/, /\/preview$/, /^rules\/preview$/, /\/action-request$/, /^services\/[^/]+\/call$/, /^settings\/mail\/test$/, /^data-management\//];
+const SKIP = [/^auth\//, /^feedback\//, /\/test$/, /\/preview$/, /^rules\/preview$/, /^analysis(\/|$)/, /\/action-request$/, /^services\/[^/]+\/call$/, /^settings\/mail\/test$/, /^data-management\//];
 
 /** a record id in a path: ObjectId, a local user id, or an OIDC subject (has digits) – not a word like «refresh-services» */
 const isId = (s: string) => /^[0-9a-f]{24}$/i.test(s) || /^local_/.test(s) || (/\d/.test(s) && s.length >= 8);
@@ -114,7 +114,7 @@ const LABELS: Record<string, string> = {
   feedbackRating: "Bewertung", option: "Option", meaning: "Bedeutung", match: "Verknüpfung", conditions: "Bedingungen",
   actionId: "Aktion", journeyId: "Journey", serviceId: "Service", usageInstruction: "Verwendungshinweis", comPrefType: "Art",
   email: "E-Mail", firstname: "Vorname", mode: "Anmeldeart", allowRegistration: "Registrierung erlaubt", host: "SMTP-Server",
-  passwordEnc: "Passwort", passwordHash: "Passwort", port: "Port", user: "Benutzer", from: "Absender", replyTo: "Antwort an", list: "Liste", service: "Service-Quelle", domain: "Werteliste",
+  passwordEnc: "Passwort", passwordHash: "Passwort", port: "Port", user: "Benutzer", from: "Absender", replyTo: "Antwort an", list: "Spalten", service: "Service-Quelle", domain: "Werteliste",
 };
 
 /** stored codes shown with their German label */
@@ -144,7 +144,7 @@ function flatten(doc: Document | null): Map<string, unknown> {
   const out = new Map<string, unknown>();
   for (const [k, v] of Object.entries(doc ?? {})) {
     if (SKIP_FIELDS.has(k)) continue;
-    if (v && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date) && !(v instanceof ObjectId) && (k === "values" || k === "attributes")) {
+    if (v && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date) && !(v instanceof ObjectId) && (k === "values" || k === "attributes" || k === "tables")) {
       for (const [k2, v2] of Object.entries(v)) out.set(`${k}.${k2}`, v2);
     } else out.set(k, v);
   }
@@ -193,7 +193,21 @@ export async function diff(before: Document | null, after: Document | null, area
       if (JSON.stringify(a.get(k)) !== JSON.stringify(b.get(k))) changes.push({ field: LABELS[top] ?? top, from: "", to: "(geändert)" });
       continue;
     }
-    const label = (v: unknown) => (CODED.has(top) && typeof v === "string" ? (VALUE_LABELS[v] ?? v) : fmt(v, names));
+    if (top === "tables") {
+      // rows of a table attribute: the number of rows, «(geändert)» when only the content changed
+      const ra = a.get(k), rb = b.get(k);
+      if (JSON.stringify(ra ?? []) === JSON.stringify(rb ?? [])) continue;
+      const n = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+      const rows = (m: number) => `${m} Zeile${m === 1 ? "" : "n"}`;
+      changes.push({ field: names.get(sub) ?? sub, from: rows(n(ra)), to: n(ra) === n(rb) ? `${rows(n(rb))} (geändert)` : rows(n(rb)) });
+      continue;
+    }
+    const label = (v: unknown) =>
+      top === "list" && v && typeof v === "object" && Array.isArray((v as { columns?: unknown }).columns)
+        ? (v as { columns: { attribute: string }[] }).columns.map((c) => c.attribute).join(", ")
+        : CODED.has(top) && typeof v === "string"
+          ? (VALUE_LABELS[v] ?? v)
+          : fmt(v, names);
     const from = label(a.get(k));
     const to = label(b.get(k));
     if (from === to) continue;

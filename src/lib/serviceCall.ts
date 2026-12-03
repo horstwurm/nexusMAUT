@@ -18,7 +18,7 @@ export type ColumnDef = { attribute: string; attributeType: AttributeType; optio
 /** A list (table) GET attribute: its columns and where the array is (dotted path, "" = by the attribute's name). */
 export type ListSpec = { columns: ColumnDef[]; path: string };
 /** A GET attribute: a single value, or a list when `list` is set. */
-export type ServiceAttrDef = AttributeDef & { list?: ListSpec | null };
+export type ServiceAttrDef = Omit<AttributeDef, "list"> & { list?: ListSpec | null };
 
 export const MAX_COLUMNS = 30;
 export const MAX_ROWS = 1000;

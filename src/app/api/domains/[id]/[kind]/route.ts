@@ -10,7 +10,8 @@ import { resolveAttributeSource } from "@/lib/server/serviceSources";
 // (productServiceTypePositionAttributes) or trx-attributes
 // (productServiceTypeTrxAttributes).
 // GET  /api/domains/TYPE_ID/KIND – list in order (editors)
-// POST /api/domains/TYPE_ID/KIND { attribute, attributeType, options? } – add (admins)
+// POST /api/domains/TYPE_ID/KIND { attribute, attributeType, options?, service?, list? } – add (admins);
+//      `list: { columns }` = a table (position attributes only; rows in the positions' `tables`)
 
 type Ctx = { params: Promise<{ id: string; kind: string }> };
 
@@ -31,6 +32,7 @@ export const POST = route(async (req: Request, ctx: Ctx) => {
   await requireUser("admin");
   const { kind, type } = await target(ctx);
   const input = await resolveAttributeSource(await readJson(req, sourcedAttributeInput));
+  if (input.list && kind !== "position") throw new HttpError(400, "Tabellen gibt es nur bei Positionsattributen");
   const col = await attributeCollection(kind);
   const last = await col.find({ typeId: type._id }).sort({ sort: -1 }).limit(1).next();
   const now = new Date();

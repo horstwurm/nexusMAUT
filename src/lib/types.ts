@@ -101,6 +101,8 @@ export type CustomerPosition = {
   productServiceType: string;
   /** attribute id → value (string | number | boolean) */
   values: Record<string, string | number | boolean>;
+  /** rows of the type's table attributes: attribute id → rows (column name → value) */
+  tables: Record<string, Record<string, string | number | boolean>[]>;
   serviceFetched?: ServiceFetchedView;
   /** set by an upload (Admin → Data Management); null = entered by hand */
   uploadSource: UploadSource | null;
@@ -369,7 +371,7 @@ export type RuleView = {
 export type UploadReport = {
   source: UploadSource;
   files: string[];
-  counts: { customers: number; positions: number; transactions: number; products: number };
+  counts: { customers: number; positions: number; transactions: number; products: number; /** rows of table attributes */ tableRows: number };
   /** «Privatkonto (konto)» */
   newTypes: string[];
   /** «Privatkonto · Position: Saldo (Zahl)» */

@@ -119,16 +119,33 @@ await viewport("mau-customers");
 await nav(`/customers/${withPositions._id.toHexString()}`, 2500);
 await viewport("mau-customer");
 
-await nav("/rules", 2500);
-await viewport("mau-rules", 620);
-await click("button", "Bearbeiten", 3);
-await sleep(1500);
-if (await js("!!document.querySelector('.modal')")) {
-  await modalOpenScroll();
-  await element("mau-rule-editor", ".modal", 0);
-} else {
-  await viewport("mau-rule-editor");
+// a depot with its table «Wertschriften» (opened under the customer's positions)
+{
+  const depot = await db.collection("customerPositions").findOne({ productServiceType: "depot", tables: { $exists: true } }, { sort: { _id: 1 } });
+  await nav(`/customers/${depot.customerId.toHexString()}`, 2500);
+  await js(`[...document.querySelectorAll('#positionen button.btn-link')].find(b => /Zeile/.test(b.textContent))?.click()`);
+  await waitFor("document.querySelector('#positionen .accordion-body h4')");
+  await sleep(1200);
+  await js(`(() => { const b = document.querySelector('#positionen .accordion-body'); const row = b.closest('tr').previousElementSibling; row.scrollIntoView({ block: 'start' }); })()`);
+  const r = await js(`(() => { const row = document.querySelector('#positionen .accordion-body').closest('tr').previousElementSibling; const t = row.closest('.table-wrap').parentElement; const a = t.getBoundingClientRect(); const b = document.querySelector('#positionen .accordion-body').getBoundingClientRect(); return { x: a.x + scrollX, y: a.y + scrollY, width: a.width, height: Math.min(b.bottom - a.top, 900) }; })()`);
+  await capture("mau-depot", r);
 }
+
+// Kundenanalyse und Selektionen: the Selektion «Hält Nestlé» (left navigation) with its analysis, and «Kunden anzeigen»
+await nav("/analysis", 3000);
+await click('nav[aria-label="Kunden Selektionen"] .side-nav-item', "Hält Nestlé", 0);
+await waitFor("document.querySelector('.analysis-group')", 20000);
+await sleep(1500);
+await js("scrollTo(0, 0)");
+await viewport("mau-analysis", 1180);
+await click("button", "Kunden anzeigen", 0);
+await waitFor("document.querySelector('.customer-list-modal tbody tr')", 20000);
+await sleep(800);
+await click(".customer-list-modal button.accordion-toggle", "", 0);
+await waitFor("document.querySelector('.customer-list-modal .accordion-body h4')", 20000);
+await sleep(1200);
+await capture("mau-analysis-customers", { x: 0, y: 0, width: W, height: H });
+await click(".customer-list-modal button", "Schliessen", 0);
 
 const willkommen = await journey("Willkommen Neukunden");
 await nav("/journeys", 2500);

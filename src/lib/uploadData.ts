@@ -1,11 +1,15 @@
 // Reading upload sources (Admin → Data Management) into one structure – pure, tested.
-// Tables (CSV files / Excel sheets) «Typen», «Kunden», «Positionen», «Transaktionen» or the same
-// content as JSON (format of samples/upload, see its README). References by keys:
-// position → kundennummer, transaction → positionsnummer.
+// Tables (CSV files / Excel sheets) «Typen», «Kunden», «Positionen», «Transaktionen» (and «Tabellen» for the
+// rows of table attributes) or the same content as JSON (format of samples/upload, see its README).
+// References by keys: position → kundennummer, transaction / table row → positionsnummer.
 
+import type { TableColumn } from "./positions";
 import { ATTRIBUTE_TYPE_NAMES, type AttributeType } from "./typeAttributes";
 
-export type UploadAttr = { name: string; type: AttributeType; options: string[] };
+/** `columns` set = a table attribute (position level; `type` is then "alpha") */
+export type UploadAttr = { name: string; type: AttributeType; options: string[]; columns?: TableColumn[] };
+/** a row of a table attribute: the position, the table (attribute name) and the cells by column name */
+export type UploadTableRow = { row: number; label: string; positionKey: string; table: string; values: Record<string, unknown> };
 export type UploadType = { code: string; label: string; position: UploadAttr[]; trx: UploadAttr[] };
 /** `row` = line in the source (header = 1) or index in the JSON array (1-based) */
 export type UploadCustomer = { row: number; key: string; name: unknown; lastname: unknown; dateOfBirth: unknown; attributes: Record<string, unknown> };
@@ -17,6 +21,7 @@ export type UploadData = {
   customers: UploadCustomer[];
   positions: UploadPosition[];
   transactions: UploadTransaction[];
+  tableRows: UploadTableRow[];
   /** structural problems (missing tables / columns, unknown attribute types) */
   problems: string[];
 };
@@ -84,21 +89,64 @@ const TABLE_NAMES: Record<string, string[]> = {
   customers: ["kunden", "customers"],
   positions: ["positionen", "positions"],
   transactions: ["transaktionen", "transactions"],
+  tableRows: ["tabellen", "tables"],
 };
 const tableOf = (tables: Table[], key: keyof typeof TABLE_NAMES) => tables.find((t) => TABLE_NAMES[key].includes(norm(t.name)));
 
 const CUSTOMER_KEYS = ["kundennummer", "vorname", "nachname", "geburtsdatum"];
 const POSITION_KEYS = ["positionsnummer", "kundennummer", "typ", "produkt"];
 const TRX_KEYS = ["transaktionsnummer", "positionsnummer", "kundennummer", "typ"];
+const TABLE_ROW_KEYS = ["positionsnummer", "kundennummer", "tabelle", "typ"];
+const TABLE_TYPES = ["tabelle", "table"];
 /** the columns that aren't fixed fields: attribute name → value */
 const rest = (row: Record<string, unknown>, fixed: string[]) => Object.fromEntries(Object.entries(row).filter(([k]) => !fixed.includes(norm(k))));
 
-function attr(problems: string[], where: string, name: unknown, type: unknown, options: unknown): UploadAttr | null {
+/**
+ * The columns of a table attribute: a list of { attribut, attributtyp, optionen } (JSON «spalten») or text
+ * «Name:typ|Name:typ» with list options after «=», separated by «/» – e.g. «Titel:alpha|Art:list=Kauf/Verkauf».
+ */
+function tableColumns(problems: string[], where: string, n: string, spec: unknown): TableColumn[] | null {
+  const raw: { name: string; type: string; options: string[] }[] = Array.isArray(spec)
+    ? spec.map((c) => {
+        const o = obj(c);
+        const opts = o.optionen ?? o.options;
+        return { name: text(o.attribut ?? o.attribute), type: norm(text(o.attributtyp ?? o.attributeType)), options: Array.isArray(opts) ? opts.map(text) : text(opts).split("|") };
+      })
+    : text(spec)
+        .split("|")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => {
+          const [nameType, opts = ""] = part.split("=");
+          const [name, type = "alpha"] = nameType.split(":");
+          return { name: name.trim(), type: norm(type), options: opts.split("/") };
+        });
+  if (!raw.length) {
+    problems.push(`${where}: Tabelle «${n}» ohne Spalten (Optionen z.B. «Titel:alpha|Anzahl:num»)`);
+    return null;
+  }
+  const out: TableColumn[] = [];
+  for (const c of raw) {
+    if (!c.name) continue;
+    if (!ATTRIBUTE_TYPE_NAMES.includes(c.type as AttributeType)) {
+      problems.push(`${where}: Tabelle «${n}», Spalte «${c.name}» hat den unbekannten Typ «${c.type}» (erlaubt: ${ATTRIBUTE_TYPE_NAMES.join(", ")})`);
+      return null;
+    }
+    out.push({ attribute: c.name, attributeType: c.type as AttributeType, options: c.type === "list" ? c.options.map((o) => o.trim()).filter(Boolean) : [] });
+  }
+  return out;
+}
+
+function attr(problems: string[], where: string, name: unknown, type: unknown, options: unknown, columns?: unknown): UploadAttr | null {
   const n = text(name);
   const t = norm(text(type)) as AttributeType;
   if (!n) return null;
+  if (TABLE_TYPES.includes(t)) {
+    const cols = tableColumns(problems, where, n, columns ?? options);
+    return cols ? { name: n, type: "alpha", options: [], columns: cols } : null;
+  }
   if (!ATTRIBUTE_TYPE_NAMES.includes(t)) {
-    problems.push(`${where}: Attribut «${n}» hat den unbekannten Typ «${text(type)}» (erlaubt: ${ATTRIBUTE_TYPE_NAMES.join(", ")})`);
+    problems.push(`${where}: Attribut «${n}» hat den unbekannten Typ «${text(type)}» (erlaubt: ${[...ATTRIBUTE_TYPE_NAMES, "tabelle"].join(", ")})`);
     return null;
   }
   const opts = Array.isArray(options) ? options.map(text) : text(options).split("|");
@@ -125,6 +173,7 @@ export function fromTables(tables: Table[]): UploadData {
       const a = attr(problems, `Typen Zeile ${i + 2}`, field(r, "attribut", "attribute"), field(r, "attributtyp", "attributetype"), field(r, "optionen", "options"));
       if (!a) return;
       if (level.startsWith("pos")) t.position.push(a);
+      else if (a.columns) problems.push(`Typen Zeile ${i + 2}: Tabelle «${a.name}» – Tabellen gibt es nur auf der Ebene Position`);
       else if (level.startsWith("tra") || level === "trx") t.trx.push(a);
       else problems.push(`Typen Zeile ${i + 2}: Ebene «${text(field(r, "ebene", "level"))}» – erwartet Position oder Transaktion`);
     });
@@ -153,7 +202,14 @@ export function fromTables(tables: Table[]): UploadData {
     positionKey: text(field(r, "positionsnummer")),
     values: rest(r, TRX_KEYS),
   }));
-  return { types, customers, positions, transactions, problems };
+  const tableRows = (tableOf(tables, "tableRows")?.rows ?? []).map((r, i) => ({
+    row: i + 2,
+    label: `Tabellen Zeile ${i + 2}`,
+    positionKey: text(field(r, "positionsnummer")),
+    table: text(field(r, "tabelle", "table")),
+    values: rest(r, TABLE_ROW_KEYS),
+  }));
+  return { types, customers, positions, transactions, tableRows, problems };
 }
 
 // ---- JSON ---------------------------------------------------------------------------------
@@ -171,9 +227,11 @@ export function fromJson(data: unknown): UploadData {
       const code = norm(text(t.code ?? t.typ));
       const attrs = (key: string) =>
         list(t[key])
-          .map((a, j) => attr(problems, `typen[${i}].${key}[${j}]`, a.attribut ?? a.attribute, a.attributtyp ?? a.attributeType, a.optionen ?? a.options))
+          .map((a, j) => attr(problems, `typen[${i}].${key}[${j}]`, a.attribut ?? a.attribute, a.attributtyp ?? a.attributeType, a.optionen ?? a.options, a.spalten ?? a.columns))
           .filter((a): a is UploadAttr => a !== null);
-      return { code, label: text(t.bezeichnung ?? t.label) || code, position: attrs("positionsattribute"), trx: attrs("transaktionsattribute") };
+      const trx = attrs("transaktionsattribute");
+      for (const a of trx.filter((x) => x.columns)) problems.push(`typen[${i}]: Tabelle «${a.name}» – Tabellen gibt es nur bei den Positionsattributen`);
+      return { code, label: text(t.bezeichnung ?? t.label) || code, position: attrs("positionsattribute"), trx: trx.filter((x) => !x.columns) };
     });
   }
   const customers = list(root.kunden).map((c, i) => ({
@@ -193,7 +251,13 @@ export function fromJson(data: unknown): UploadData {
     values: obj(p.werte),
   }));
   const transactions = list(root.transaktionen).map((t, i) => ({ row: i + 1, key: text(t.transaktionsnummer), positionKey: text(t.positionsnummer), values: obj(t.werte) }));
-  return { types, customers, positions, transactions, problems };
+  // rows of table attributes: nested in their position – «tabellen»: { Wertschriften: [ { Titel: … }, … ] }
+  const tableRows = list(root.positionen).flatMap((p, i) =>
+    Object.entries(obj(p.tabellen ?? p.tables)).flatMap(([table, rows]) =>
+      list(rows).map((r, j) => ({ row: i + 1, label: `Positionen #${i + 1} (${text(p.positionsnummer)}), ${table} #${j + 1}`, positionKey: text(p.positionsnummer), table, values: obj(r) })),
+    ),
+  );
+  return { types, customers, positions, transactions, tableRows, problems };
 }
 
 // ---- values -----------------------------------------------------------------------------

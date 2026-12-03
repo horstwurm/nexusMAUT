@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { Fragment, useEffect, useState } from "react";
-import { Notice } from "@/components/Notice";
-import { api, errorText, formatDate } from "@/lib/client";
+// The condition editor of the Kunden Selektionen (shared by the Kundenanalyse und Selektionen): ConditionsEditor,
+// describe(), LEVELS, defaultCondition. (The page /rules redirects to /analysis.)
+
+import { Fragment } from "react";
 import { formatDay } from "@/lib/customers";
 import { labelOf } from "@/lib/domains";
 import type { AttributeDef } from "@/lib/positions";
@@ -22,13 +22,19 @@ import {
   TODAY,
 } from "@/lib/rules";
 import type { AttributeType } from "@/lib/typeAttributes";
-import type { DomainValue, RuleView } from "@/lib/types";
+import type { DomainValue } from "@/lib/types";
 
 type Attrs = Record<string, AttributeDef[]>;
-type Lookup = { types: DomainValue[]; positionAttributes: Attrs; trxAttributes: Attrs; customerAttributes: AttributeDef[] };
-type Match = { id: string; name: string; lastname: string; dateOfBirth: string };
+export type Lookup = { types: DomainValue[]; positionAttributes: Attrs; trxAttributes: Attrs; customerAttributes: AttributeDef[] };
 
-const LEVELS = { customer: "Kunde", position: "Position", trx: "Transaktion" } as const;
+export const LEVELS = { customer: "Kunde", position: "Position", trx: "Transaktion", table: "Tabelle" } as const;
+
+/** the table attributes (position attributes with columns) of the types */
+const tablesOf = (l: Lookup) =>
+  l.types.flatMap((t) => (l.positionAttributes[t.code] ?? []).filter((a) => a.list).map((a) => ({ type: t, attr: a })));
+/** a table's columns as attribute definitions (id = column name) – for the filter fields */
+const columnDefs = (a: AttributeDef | undefined): AttributeDef[] =>
+  (a?.list?.columns ?? []).map((c) => ({ id: c.attribute, attribute: c.attribute, attributeType: c.attributeType, options: c.options }));
 
 // --- texts -------------------------------------------------------------------------------
 
@@ -78,6 +84,14 @@ export function describe(c: Condition, l: Lookup) {
     return `${f.label} ${opText(c.op)}${valueText(f.type, c.op, c.value)}`;
   }
   const type = labelOf(l.types, c.type);
+  if (c.level === "table") {
+    const a = findAttr(l.positionAttributes, c.attrId);
+    if (!a) return `Tabelle (gelöscht) «${type}»`;
+    const col = c.filter ? a.list?.columns.find((x) => x.attribute === c.filter!.column) : undefined;
+    const filter = c.filter ? (col ? ` mit ${col.attribute} ${opText(c.filter.op)}${valueText(col.attributeType, c.filter.op, c.filter.value)}` : " mit (gelöschte Spalte)") : "";
+    const measure = c.measure === "count" ? "Anzahl Zeilen" : `Summe ${c.sumColumn ?? "?"}`;
+    return `${a.attribute} «${type}»${filter}: ${measure} ${OPERATORS[c.op]} ${c.value.toLocaleString("de-CH")}`;
+  }
   if (c.level === "position") {
     return `Positionen «${type}»${filterText(c.filter, l.positionAttributes)}: Anzahl ${OPERATORS[c.op]} ${c.value}`;
   }
@@ -86,199 +100,19 @@ export function describe(c: Condition, l: Lookup) {
   return `Transaktionen «${type}»${filterText(c.filter, l.trxAttributes)}${period}: ${measure} ${OPERATORS[c.op]} ${c.value.toLocaleString("de-CH")}`;
 }
 
-// --- list -------------------------------------------------------------------------------
-
-export function RulesClient({
-  initial,
-  customerTotal,
-  types,
-  positionAttributes,
-  trxAttributes,
-  customerAttributes,
-}: {
-  initial: RuleView[];
-  customerTotal: number;
-  types: DomainValue[];
-  positionAttributes: Attrs;
-  trxAttributes: Attrs;
-  customerAttributes: AttributeDef[];
-}) {
-  const lookup: Lookup = { types, positionAttributes, trxAttributes, customerAttributes };
-  const [list, setList] = useState(initial);
-  const [editing, setEditing] = useState<RuleView | "new" | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-
-  const reload = async () => setList(await api<RuleView[]>("/api/rules"));
-
-  async function remove(r: RuleView) {
-    if (!window.confirm(`Selektion «${r.name}» löschen?`)) return;
-    setError(null);
-    try {
-      await api(`/api/rules/${r.id}`, { method: "DELETE" });
-      setInfo("Selektion gelöscht.");
-      await reload();
-    } catch (err) {
-      setError(errorText(err));
-    }
-  }
-
-  return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>Kunden Selektionen</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            Kundensegmente nach Bedingungen auf Kunde, Positionen und Transaktionen (auch Service-Attribute) – mit den aktuellen Treffern.
-          </p>
-        </div>
-        <button className="btn btn-primary" onClick={() => setEditing("new")}>
-          Neue Selektion
-        </button>
-      </div>
-      <Notice kind="error">{error}</Notice>
-      <Notice kind="ok">{info}</Notice>
-
-      <section className="card">
-        {list.length === 0 ? (
-          <p className="empty">Noch keine Selektionen.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: 1 }} aria-label="Treffer aufklappen" />
-                  <th>Selektion</th>
-                  <th>Bedingungen</th>
-                  <th className="num">Treffer</th>
-                  <th>Geändert</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((r) => (
-                  <Fragment key={r.id}>
-                    <tr>
-                      <td>
-                        <button
-                          className="btn btn-sm accordion-toggle"
-                          onClick={() => setOpen(open === r.id ? null : r.id)}
-                          aria-expanded={open === r.id}
-                          title={open === r.id ? "Treffer schliessen" : "Treffer anzeigen"}
-                        >
-                          {open === r.id ? "▾" : "▸"} {r.matchCount ?? 0}
-                        </button>
-                      </td>
-                      <td>
-                        <strong>{r.name}</strong>
-                        {r.description && <div className="small muted">{r.description}</div>}
-                      </td>
-                      <td className="small">
-                        <div className="muted" style={{ marginBottom: 2 }}>
-                          {r.match === "all" ? "Alle Bedingungen:" : "Mindestens eine Bedingung:"}
-                        </div>
-                        <ul style={{ margin: 0, paddingLeft: 18 }}>
-                          {r.conditions.map((c, i) => (
-                            <li key={i}>
-                              <span className="badge" style={{ marginRight: 6 }}>
-                                {LEVELS[c.level]}
-                              </span>
-                              {describe(c, lookup)}
-                            </li>
-                          ))}
-                        </ul>
-                      </td>
-                      <td className="num">
-                        <strong>{r.matchCount ?? 0}</strong>
-                        <div className="small muted">{customerTotal ? `${Math.round(((r.matchCount ?? 0) / customerTotal) * 100)} %` : ""}</div>
-                      </td>
-                      <td>{formatDate(r.updatedAt)}</td>
-                      <td>
-                        <div className="row" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
-                          <button className="btn btn-sm" onClick={() => setEditing(r)}>
-                            Bearbeiten
-                          </button>
-                          <button className="btn btn-sm btn-danger" onClick={() => remove(r)}>
-                            Löschen
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    {open === r.id && (
-                      <tr>
-                        <td colSpan={6} className="accordion-body">
-                          <Matches url={`/api/rules/${r.id}/matches`} />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {editing && (
-        <RuleEditor
-          initial={editing === "new" ? null : editing}
-          lookup={lookup}
-          customerTotal={customerTotal}
-          onClose={() => setEditing(null)}
-          onSaved={async (msg) => {
-            setEditing(null);
-            setInfo(msg);
-            await reload();
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-/** The customers matching a saved rule (loaded when opened). */
-function Matches({ url }: { url: string }) {
-  const [list, setList] = useState<Match[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    api<Match[]>(url)
-      .then(setList)
-      .catch((err) => setError(errorText(err)));
-  }, [url]);
-  if (error) return <Notice kind="error">{error}</Notice>;
-  if (!list) return <p className="small muted">Lädt …</p>;
-  return <MatchList customers={list} total={list.length} />;
-}
-
-function MatchList({ customers, total }: { customers: Match[]; total: number }) {
-  if (!total) return <p className="small muted" style={{ margin: 0 }}>Keine Kunden erfüllen diese Selektion.</p>;
-  return (
-    <div>
-      <h4 style={{ margin: "0 0 8px" }}>
-        Treffer <span className="count-badge">{total}</span>
-        {customers.length < total && <span className="small muted"> – die ersten {customers.length}</span>}
-      </h4>
-      <div className="tags">
-        {customers.map((c) => (
-          <Link key={c.id} href={`/customers/${c.id}`} className="badge" title={`geboren ${formatDay(c.dateOfBirth)}`}>
-            {c.lastname} {c.name}
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // --- editor -------------------------------------------------------------------------------
 
 type Draft = { name: string; description: string; match: "all" | "any"; conditions: Condition[] };
 
-function defaultCondition(level: Condition["level"], l: Lookup): Condition {
+export function defaultCondition(level: Condition["level"], l: Lookup): Condition {
   const withPos = l.types.find((t) => t.active && l.positionAttributes[t.code]?.length) ?? l.types[0];
   const withTrx = l.types.find((t) => t.active && l.trxAttributes[t.code]?.length) ?? withPos;
   if (level === "customer") return { level, field: "age", op: "gte", value: 18 };
   if (level === "position") return { level, type: withPos?.code ?? "", filter: null, op: "gte", value: 1 };
+  if (level === "table") {
+    const first = tablesOf(l)[0];
+    return { level, type: first?.type.code ?? "", attrId: first?.attr.id ?? "", filter: null, measure: "count", sumColumn: null, op: "gte", value: 1 };
+  }
   return { level, type: withTrx?.code ?? "", filter: null, period: null, measure: "count", sumAttrId: null, op: "gte", value: 1 };
 }
 
@@ -297,87 +131,28 @@ const defaultValue = (type: AttributeType, op: Operator, options: string[]): Rul
   return "";
 };
 
-function RuleEditor({
-  initial,
+/** «Treffer, wenn alle / mindestens eine Bedingung …» with the conditions – the Selektion dialog and Kundenanalyse. */
+export function ConditionsEditor({
+  match,
+  conditions,
   lookup,
-  customerTotal,
-  onClose,
-  onSaved,
+  onChange,
 }: {
-  initial: RuleView | null;
+  match: "all" | "any";
+  conditions: Condition[];
   lookup: Lookup;
-  customerTotal: number;
-  onClose: () => void;
-  onSaved: (msg: string) => Promise<void>;
+  onChange: (match: "all" | "any", conditions: Condition[]) => void;
 }) {
-  const [d, setD] = useState<Draft>(() =>
-    initial
-      ? { name: initial.name, description: initial.description, match: initial.match, conditions: initial.conditions }
-      : { name: "", description: "", match: "all", conditions: [defaultCondition("customer", lookup)] },
-  );
-  const [preview, setPreview] = useState<{ count: number; customers: Match[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const setCondition = (i: number, c: Condition) => {
-    setD({ ...d, conditions: d.conditions.map((x, j) => (j === i ? c : x)) });
-    setPreview(null);
-  };
-
-  async function check() {
-    setBusy(true);
-    setError(null);
-    try {
-      setPreview(await api("/api/rules/preview", { body: { match: d.match, conditions: d.conditions } }));
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const setCondition = (i: number, c: Condition) => onChange(match, conditions.map((x, j) => (j === i ? c : x)));
   return (
-    <div className="modal-back" onClick={onClose}>
-      <form
-        className="modal modal-wide"
-        style={{ maxWidth: 980 }}
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setError(null);
-          try {
-            await api(initial ? `/api/rules/${initial.id}` : "/api/rules", { method: initial ? "PUT" : "POST", body: d });
-            await onSaved(initial ? "Selektion gespeichert." : "Selektion angelegt.");
-          } catch (err) {
-            setError(errorText(err));
-            setBusy(false);
-          }
-        }}
-      >
-        <h2>{initial ? "Selektion bearbeiten" : "Neue Selektion"}</h2>
-        <Notice kind="error">{error}</Notice>
-        <div className="grid2">
-          <label className="field">
-            <span>Name</span>
-            <input type="text" required maxLength={120} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} autoFocus placeholder="z.B. Vermögende Reisende" />
-          </label>
-          <label className="field">
-            <span>Beschreibung</span>
-            <input type="text" maxLength={1000} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
-          </label>
-        </div>
-
+    <>
         <div className="row" style={{ marginBottom: 10 }}>
           <span className="small" style={{ fontWeight: 600 }}>
             Treffer, wenn
           </span>
           <select
-            value={d.match}
-            onChange={(e) => {
-              setD({ ...d, match: e.target.value as Draft["match"] });
-              setPreview(null);
-            }}
+            value={match}
+            onChange={(e) => onChange(e.target.value as Draft["match"], conditions)}
             style={{ width: "auto" }}
           >
             <option value="all">alle Bedingungen</option>
@@ -388,16 +163,18 @@ function RuleEditor({
           </span>
         </div>
 
-        {d.conditions.map((c, i) => (
+        {conditions.map((c, i) => (
           <div key={i} className="step">
             <div className="step-head">
               <select
-                value={c.level}
+                value={c.level === "table" ? "position" : c.level}
                 onChange={(e) => setCondition(i, defaultCondition(e.target.value as Condition["level"], lookup))}
                 style={{ width: "auto" }}
                 aria-label="Ebene"
               >
-                {Object.entries(LEVELS).map(([k, v]) => (
+                {Object.entries(LEVELS)
+                  .filter(([k]) => k !== "table")
+                  .map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
@@ -407,10 +184,7 @@ function RuleEditor({
               <button
                 type="button"
                 className="btn btn-sm btn-danger"
-                onClick={() => {
-                  setD({ ...d, conditions: d.conditions.filter((_, j) => j !== i) });
-                  setPreview(null);
-                }}
+                onClick={() => onChange(match, conditions.filter((_, j) => j !== i))}
               >
                 Entfernen
               </button>
@@ -419,45 +193,19 @@ function RuleEditor({
           </div>
         ))}
         <div className="row">
-          {(Object.keys(LEVELS) as Condition["level"][]).map((level) => (
+          {(Object.keys(LEVELS) as Condition["level"][]).filter((level) => level !== "table").map((level) => (
             <button
               key={level}
               type="button"
               className="btn btn-sm"
-              disabled={d.conditions.length >= 30}
-              onClick={() => {
-                setD({ ...d, conditions: [...d.conditions, defaultCondition(level, lookup)] });
-                setPreview(null);
-              }}
+              disabled={conditions.length >= 30}
+              onClick={() => onChange(match, [...conditions, defaultCondition(level, lookup)])}
             >
               + {LEVELS[level]}
             </button>
           ))}
         </div>
-
-        <hr />
-        <div className="row" style={{ marginBottom: 10 }}>
-          <button type="button" className="btn" onClick={check} disabled={busy || !d.conditions.length}>
-            Treffer prüfen
-          </button>
-          {preview && (
-            <span className="small muted">
-              {preview.count} von {customerTotal} Kunden
-            </span>
-          )}
-        </div>
-        {preview && <MatchList customers={preview.customers} total={preview.count} />}
-
-        <div className="actions">
-          <button type="button" className="btn" onClick={onClose}>
-            Abbrechen
-          </button>
-          <button className="btn btn-primary" disabled={busy}>
-            Speichern
-          </button>
-        </div>
-      </form>
-    </div>
+    </>
   );
 }
 
@@ -517,8 +265,11 @@ function ConditionFields({ c, lookup, onChange }: { c: Condition; lookup: Lookup
     );
   }
 
+  if (c.level === "table") return <TableConditionFields c={c} lookup={lookup} onChange={onChange} />;
+
   const attrs = c.level === "position" ? lookup.positionAttributes : lookup.trxAttributes;
-  const defs = attrs[c.type] ?? [];
+  const typeTables = c.level === "position" ? (lookup.positionAttributes[c.type] ?? []).filter((a) => a.list) : [];
+  const defs = (attrs[c.type] ?? []).filter((a) => !a.list); // tables: own condition level
   const typeOptions = lookup.types.filter((t) => attrs[t.code]?.length || t.code === c.type);
   const setType = (type: string) =>
     onChange(c.level === "position" ? { ...c, type, filter: null } : { ...c, type, filter: null, period: null, sumAttrId: null, measure: "count" });
@@ -539,6 +290,8 @@ function ConditionFields({ c, lookup, onChange }: { c: Condition; lookup: Lookup
           ))}
         </select>
       </div>
+
+      {typeTables.length > 0 && <TargetSelect type={c.type} current="" tables={typeTables} onPick={(attrId) => attrId && onChange(tableCondition(c.type, attrId))} />}
 
       <FilterFields
         label={c.level === "position" ? "nur Positionen mit" : "nur Transaktionen mit"}
@@ -630,6 +383,108 @@ function ConditionFields({ c, lookup, onChange }: { c: Condition; lookup: Lookup
             {c.op === "gte" && c.value === 1 ? "= hat mindestens eine" : c.op === "eq" && c.value === 0 ? "= hat keine" : ""}
           </span>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** A table condition on a type's table: no filter, count of rows ≥ 1 («hält mindestens eine»). */
+const tableCondition = (type: string, attrId: string): Condition => ({ level: "table", type, attrId, filter: null, measure: "count", sumColumn: null, op: "gte", value: 1 });
+
+/**
+ * Position conditions on a type with a table (e.g. Wertschriftendepot): «Bedingung auf» the positions themselves or
+ * the rows of a table («Wertschriften») – "" = the positions.
+ */
+function TargetSelect({ type, current, tables, onPick }: { type: string; current: string; tables: AttributeDef[]; onPick: (attrId: string) => void }) {
+  return (
+    <div className="row">
+      <span className="small" style={{ width: 90 }}>
+        Bedingung auf
+      </span>
+      <select value={current} onChange={(e) => onPick(e.target.value)} style={{ width: "auto" }} aria-label={`Bedingung auf (${type})`}>
+        <option value="">die Positionen</option>
+        {tables.map((t) => (
+          <option key={t.id} value={t.id}>
+            Tabelle «{t.attribute}» (Zeilen)
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** A position condition on a table («Bedingung auf» a table): the type, a column filter, count of rows or sum of a number column. */
+function TableConditionFields({ c, lookup, onChange }: { c: Extract<Condition, { level: "table" }>; lookup: Lookup; onChange: (c: Condition) => void }) {
+  const attr = findAttr(lookup.positionAttributes, c.attrId);
+  const cols = columnDefs(attr);
+  const typeTables = (lookup.positionAttributes[c.type] ?? []).filter((a) => a.list);
+  const typeOptions = lookup.types.filter((t) => (lookup.positionAttributes[t.code] ?? []).length || t.code === c.type);
+  return (
+    <div className="stack" style={{ marginTop: 0 }}>
+      <div className="row">
+        <span className="small" style={{ width: 90 }}>
+          Typ
+        </span>
+        <select
+          value={c.type}
+          onChange={(e) => {
+            // a type without a table: back to a plain position condition
+            const t = (lookup.positionAttributes[e.target.value] ?? []).find((a) => a.list);
+            onChange(t ? tableCondition(e.target.value, t.id) : { level: "position", type: e.target.value, filter: null, op: "gte", value: 1 });
+          }}
+          style={{ width: "auto" }}
+          aria-label="Produkt-/Dienstleistungstyp"
+        >
+          {typeOptions.map((t) => (
+            <option key={t.code} value={t.code}>
+              {t.label}
+              {t.active ? "" : " (inaktiv)"}
+            </option>
+          ))}
+        </select>
+      </div>
+      <TargetSelect
+        type={c.type}
+        current={c.attrId}
+        tables={attr ? typeTables : [...typeTables, { id: c.attrId, attribute: "(gelöschte Tabelle)", attributeType: "alpha", options: [] }]}
+        onPick={(attrId) => onChange(attrId ? tableCondition(c.type, attrId) : { level: "position", type: c.type, filter: null, op: "gte", value: 1 })}
+      />
+      <FilterFields
+        label="nur Zeilen mit"
+        defs={cols}
+        filter={c.filter ? { attrId: c.filter.column, op: c.filter.op, value: c.filter.value } : null}
+        onChange={(f) => onChange({ ...c, filter: f ? { column: f.attrId, op: f.op, value: f.value } : null })}
+      />
+      <div className="row">
+        <span className="small" style={{ width: 90 }}>
+          Bedingung
+        </span>
+        <select
+          value={c.measure === "count" ? "count" : `sum:${c.sumColumn ?? ""}`}
+          onChange={(e) =>
+            onChange(e.target.value === "count" ? { ...c, measure: "count", sumColumn: null } : { ...c, measure: "sum", sumColumn: e.target.value.slice(4) })
+          }
+          style={{ width: "auto" }}
+          aria-label="Messgrösse"
+        >
+          <option value="count">Anzahl Zeilen</option>
+          {cols
+            .filter((x) => x.attributeType === "num")
+            .map((x) => (
+              <option key={x.id} value={`sum:${x.id}`}>
+                Summe {x.attribute}
+              </option>
+            ))}
+        </select>
+        <select value={c.op} onChange={(e) => onChange({ ...c, op: e.target.value as Operator })} style={{ width: "auto" }} aria-label="Vergleich">
+          {COUNT_OPERATORS.map((op) => (
+            <option key={op} value={op}>
+              {OPERATORS[op]}
+            </option>
+          ))}
+        </select>
+        <input type="number" step="any" min={0} value={c.value} onChange={(e) => onChange({ ...c, value: Number(e.target.value) || 0 })} style={{ width: 140 }} aria-label="Wert" />
+        <span className="small muted">{c.measure === "count" && c.op === "gte" && c.value === 1 ? "= hält mindestens eine" : c.measure === "count" && c.op === "eq" && c.value === 0 ? "= hält keine" : ""}</span>
       </div>
     </div>
   );

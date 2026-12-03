@@ -21,6 +21,7 @@ const AREAS: Area[] = [
       { icon: "layers", text: "Positionen und Transaktionen pro Produkt- und Dienstleistungstyp, mit eigenen Attributen (Text, Zahl, Datum, Ja/Nein, Auswahlliste)" },
       { icon: "sliders", text: "Kundenattribute wie Anrede, Segment oder Alter – im Kundenformular und überall nutzbar" },
       { icon: "users", text: "Kundenübersicht als Akkordeon: Kunde → Positionen → Transaktionen, alles direkt bearbeitbar" },
+      { icon: "coins", text: "Tabellen in Positionen – z.B. die Wertschriften eines Depots mit Titel, ISIN, Anzahl und Wert; Kauf und Verkauf sind die Transaktionen" },
       { icon: "bolt", text: "Service-Attribute: Werte, die aus einem anderen System kommen – gespeichert und als «echt» oder «Mock» markiert" },
       { icon: "message", text: "Kommunikationspräferenzen und Produkte pro Kunde" },
     ],
@@ -28,14 +29,15 @@ const AREAS: Area[] = [
   },
   {
     id: "selektionen",
-    label: "Selektionen",
-    title: "Die richtige Zielgruppe in Sekunden",
-    lead: "Kunden Selektionen finden genau die Kunden, die Du ansprechen willst – über Kundendaten, Positionen und Transaktionen hinweg.",
+    label: "Analyse & Selektionen",
+    title: "Die richtige Zielgruppe – und wer dahintersteckt",
+    lead: "In «Kundenanalyse und Selektionen» findest Du genau die Kunden, die Du ansprechen willst – und siehst sofort, wie sie sich auf Alter, Merkmale, Produkte und Positionen verteilen.",
     features: [
-      { icon: "filter", text: "Bedingungen auf Kunde, Positionen und Transaktionen – alle oder mindestens eine erfüllt" },
+      { icon: "filter", text: "Bedingungen auf Kunde, Positionen, Transaktionen und Wertschriften im Depot – alle oder mindestens eine erfüllt" },
       { icon: "calendar", text: "Zeiträume, «heute» und Jahrestage – z.B. Geburtstag in den nächsten 14 Tagen" },
-      { icon: "coins", text: "Anzahl und Summen über Transaktionen, z.B. Kartenumsatz der letzten 90 Tage ≥ 1'000" },
-      { icon: "eye", text: "Treffer prüfen, bevor Du speicherst – mit der Liste der ersten Kunden" },
+      { icon: "coins", text: "Anzahl und Summen, z.B. Kartenumsatz der letzten 90 Tage ≥ 1'000 oder «hält Nestlé-Aktien»" },
+      { icon: "eye", text: "Balkengrafiken zu jeder Auswahl – und «Kunden anzeigen» mit Positionen und Transaktionen" },
+      { icon: "check", text: "Links die gespeicherten Selektionen: anklicken, anpassen, als Selektion speichern" },
     ],
     visual: <RuleVisual />,
   },
@@ -96,7 +98,7 @@ const STEPS = (mode: AuthMode): { title: string; text: string }[] => [
     ? { title: "Anmelden", text: "Mit E-Mail und Passwort. Eine Administratorin oder ein Administrator gibt Dir eine Rolle." }
     : { title: "Anmelden", text: "Mit Deinem nexusIdentity-Konto. Eine Administratorin oder ein Administrator gibt Dir eine Rolle." },
   { title: "Daten aufbauen", text: "Kunden mit Positionen und Transaktionen erfassen oder als CSV, Excel oder JSON hochladen, Attribute und Services in der Administration einrichten." },
-  { title: "Zielgruppe finden", text: "Eine Kunden Selektion definieren und die Treffer prüfen." },
+  { title: "Zielgruppe finden", text: "Bedingungen festlegen, die Verteilung prüfen und als Kunden Selektion speichern." },
   { title: "Journey starten", text: "Die Journey der Selektion zuweisen und jeden Kunden Schritt für Schritt begleiten." },
 ];
 
@@ -142,6 +144,10 @@ const FAQ = (mode: AuthMode): { q: string; a: string }[] => [
   {
     q: "Kann der Kunde sein Feedback selbst geben?",
     a: "Ja. Ist bei einem Journey-Schritt «Feedback durch nexus verarbeiten» eingeschaltet, hat jeder Schritt einer KundenJourney einen eigenen Feedback-Link. Die Seite zeigt den Inhalt für den Kunden, seine Antwortmöglichkeiten, ein Kommentarfeld und eine Bewertung von 1 bis 5 – im Erscheinungsbild aus Administration → Branding (Schrift, Farben, Kopf- und Fusszeile). Eine Anmeldung braucht der Kunde nicht; der Link ist nicht erratbar.",
+  },
+  {
+    q: "Was zeigt die Kundenanalyse?",
+    a: "Unter «Kundenanalyse und Selektionen» wählst Du Kunden wie in einer Selektion aus – oder klickst links eine gespeicherte Selektion an. Rechts siehst Du die Anzahl und Balkengrafiken: Alter, Kundenattribute, Produkte und – je nach Bedingung – die Werte der gewählten Positionen, Transaktionen oder Wertschriften. «Kunden anzeigen» listet die Kunden mit ihren Positionen und Transaktionen; «Selektion speichern» legt die Auswahl als Kunden Selektion ab.",
   },
   {
     q: "Wie sehe ich, bei welchen Kunden Potenzial liegt?",

@@ -20,7 +20,8 @@ import { serviceAttributeDefs } from "./services";
 // placeholders filled. Rules (shown in the dialog):
 //   Kunde.*        the customer's fields / attributes
 //   Produkt.*      all products, comma-separated
-//   Position.T.A   the values of all positions of type T, comma-separated
+//   Position.T.A   the values of all positions of type T, comma-separated; a table attribute (Position.T.Tabelle
+//                  .Anzahl / .Summe(Spalte) / .Erste.Spalte, block {{#Position.T.Tabelle}}) = the rows of all of them
 //   Transaktion.T.A the latest transaction of type T (by its first date attribute, else the last)
 //   Service.S.A    S is called; its PUT attributes are filled from the customer's
 //                  fields / attributes of the same name; not available → sample data
@@ -130,8 +131,18 @@ export async function previewStep(template: string, customerId: ObjectId, cache?
     }
   }
 
-  /** a service's list result (block / count / sum / first) */
+  /** a service's list result or a position table (block / count / sum / first) */
   const listOf = (groupId: string, item: Placeholder) => {
+    if (groupId.startsWith("position:")) {
+      // a table attribute: the rows of all positions of the type, in their order
+      const code = groupId.slice("position:".length);
+      const def = findDef(posAttrs[code] ?? [], item.attribute);
+      if (!def?.list) return { error: "Tabelle nicht gefunden" };
+      const of = positions.filter((p) => p.productServiceType === code);
+      if (!of.length) return { error: `keine Position «${typeLabel(code)}»` };
+      const rows = of.flatMap((p) => p.tables?.[def.id] ?? []).map((values) => ({ values }));
+      return { list: { columns: def.list.columns, rows }, sample: false };
+    }
     const result = serviceValues.get(groupId.slice("service:".length));
     if (!result) return { error: "Service nicht gefunden" };
     if (result.error) return { error: result.error };
@@ -154,7 +165,7 @@ export async function previewStep(template: string, customerId: ObjectId, cache?
   };
   const conditions: ConditionTrace[] = [];
   const segments = renderPlaceholders(content, catalog, (group, item) => {
-    if (group.id.startsWith("service:") && item.kind && item.kind !== "value") {
+    if ((group.id.startsWith("service:") || group.id.startsWith("position:")) && item.kind && item.kind !== "value") {
       const r = listOf(group.id, item);
       if (!r.list) return { value: null, note: r.error };
       const sampleNote = r.sample ? { note: "Beispieldaten" } : {};

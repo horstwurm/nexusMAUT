@@ -15,7 +15,7 @@ export function AppHome({ me, today }: { me: Me; today: Today }) {
   const admin = me.role === "admin";
   const tiles: Tile[] = [
     { href: "/customers", icon: "users", title: "Kunden", text: "Kunden mit Positionen und Transaktionen", primary: true },
-    { href: "/rules", icon: "filter", title: "Kunden Selektionen", text: "Zielgruppen über Kunde, Positionen und Transaktionen" },
+    { href: "/analysis", icon: "filter", title: "Kundenanalyse und Selektionen", text: "Kunden Selektionen anlegen und Zielgruppen analysieren" },
     {
       href: "/customer-journeys",
       icon: "route",

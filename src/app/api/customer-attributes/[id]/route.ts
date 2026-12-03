@@ -15,6 +15,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export const PUT = route(async (req: Request, ctx: Ctx) => {
   await requireUser("admin");
   const input = await resolveAttributeSource(await readJson(req, sourcedAttributeInput));
+  if (input.list) throw new HttpError(400, "Tabellen gibt es nur bei Positionsattributen");
   const { customerAttributes } = await collections();
   let doc;
   try {

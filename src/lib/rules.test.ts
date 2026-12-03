@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, anniversaryWithin, compareValue, evaluateCondition, evaluateRule, rangeProblem, TODAY as HEUTE, type CustomerData, type RuleContext } from "./rules";
+import { ageOn, anniversaryWithin, compareValue, evaluateCondition, evaluateRule, rangeProblem, TODAY as HEUTE, type CustomerData, type RuleContext, type TableCondition } from "./rules";
 
 const TODAY = "2026-11-20";
 const ctx: RuleContext = {
@@ -158,3 +158,39 @@ describe("anniversaries (birthdays)", () => {
   });
 });
 
+
+describe("table conditions (rows of a position table)", () => {
+  const ctx: RuleContext = {
+    today: "2026-12-03",
+    attributes: new Map(),
+    tables: new Map([["ws", [{ attribute: "ISIN", attributeType: "alpha", options: [] }, { attribute: "Wert", attributeType: "num", options: [] }]]]),
+  };
+  const data: CustomerData = {
+    name: "Anna",
+    lastname: "Muster",
+    dateOfBirth: "1980-01-01",
+    attributes: {},
+    positions: [
+      { type: "depot", values: {}, tables: { ws: [{ ISIN: "CH0038863350", Wert: 300_000 }, { ISIN: "CH0012221716", Wert: 250_000 }] } },
+      { type: "depot", values: {}, tables: { ws: [{ ISIN: "CH0038863350", Wert: 10_000 }] } },
+      { type: "konto", values: {} },
+    ],
+    transactions: [],
+  };
+  const cond = (over: Partial<TableCondition>): TableCondition => ({ level: "table", type: "depot", attrId: "ws", filter: null, measure: "count", sumColumn: null, op: "gte", value: 1, ...over });
+  it("counts and sums the rows of all positions of the type", () => {
+    expect(evaluateCondition(cond({ op: "eq", value: 3 }), data, ctx)).toBe(true);
+    expect(evaluateCondition(cond({ measure: "sum", sumColumn: "Wert", value: 560_000 }), data, ctx)).toBe(true);
+    expect(evaluateCondition(cond({ measure: "sum", sumColumn: "Wert", value: 560_001 }), data, ctx)).toBe(false);
+  });
+  it("filters rows on a column («hält ISIN …»)", () => {
+    const nestle = cond({ filter: { column: "isin", op: "eq", value: "CH0038863350" } });
+    expect(evaluateCondition({ ...nestle, op: "eq", value: 2 }, data, ctx)).toBe(true);
+    expect(evaluateCondition({ ...nestle, measure: "sum", sumColumn: "Wert", value: 310_000 }, data, ctx)).toBe(true);
+    expect(evaluateCondition(cond({ filter: { column: "ISIN", op: "eq", value: "XX" }, op: "eq", value: 0 }), data, ctx)).toBe(true);
+  });
+  it("a deleted table or column matches no rows", () => {
+    expect(evaluateCondition(cond({ attrId: "gone" }), data, ctx)).toBe(false);
+    expect(evaluateCondition(cond({ filter: { column: "Fehlt", op: "eq", value: "x" } }), data, ctx)).toBe(false);
+  });
+});

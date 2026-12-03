@@ -56,6 +56,17 @@ export const customerComPrefInput = z.object({
   comPrefType: z.string().trim().min(1, "Art fehlt").max(40),
 });
 
+/** columns of a table attribute (position attributes) */
+const tableColumns = z
+  .array(
+    z.object({
+      attribute: z.string().max(100),
+      attributeType: z.enum(ATTRIBUTE_TYPE_NAMES as [AttributeType, ...AttributeType[]], { message: "Unbekannter Spaltentyp" }),
+      options: z.array(z.string().max(100)).max(500).default([]),
+    }),
+  )
+  .max(100);
+
 const attributeFields = {
   attribute: z.string().trim().min(1, "Attribut fehlt").max(100),
   attributeType: z.enum(ATTRIBUTE_TYPE_NAMES as [AttributeType, ...AttributeType[]], { message: "Unbekannter Attributtyp" }),
@@ -79,12 +90,26 @@ export const sourcedAttributeInput = z
       .object({ serviceId: z.string().regex(/^[0-9a-f]{24}$/, "Service wählen"), attrId: z.string().regex(/^[0-9a-f]{24}$/, "GET-Attribut wählen") })
       .nullable()
       .default(null),
+    /** a table with columns (position attributes only – the routes refuse it elsewhere) */
+    list: z
+      .object({ columns: tableColumns })
+      .nullable()
+      .default(null)
+      .transform((l) => (l ? { columns: normalizeListSpec({ path: "", columns: l.columns }).columns } : null)),
   })
   .superRefine((v, ctx) => {
+    if (v.list) {
+      if (v.service) ctx.addIssue({ code: "custom", message: "Eine Tabelle kann nicht von einem Service kommen", path: ["list"] });
+      const problem = listSpecProblem({ path: "", columns: v.list.columns });
+      if (problem) ctx.addIssue({ code: "custom", message: problem.replace(/^Liste/, "Tabelle"), path: ["list"] });
+      return;
+    }
     if (v.service) return;
     const problem = attributeDefinitionError(v.attributeType, v.options);
     if (problem) ctx.addIssue({ code: "custom", message: problem, path: ["options"] });
-  });
+  })
+  // a table carries no value type / options of its own
+  .transform((v) => (v.list ? { ...v, attributeType: "alpha" as AttributeType, options: [] } : v));
 
 /** A transaction: trx attribute id → raw value (checked against the position type's transaction attributes). */
 export const transactionInput = z.object({ externalId, values: z.record(z.string().max(40), z.unknown()) });
@@ -94,6 +119,8 @@ export const customerPositionInput = z.object({
   externalId,
   productServiceType: z.string().trim().min(1, "Typ fehlt").max(40),
   values: z.record(z.string().max(40), z.unknown()),
+  /** rows of the type's table attributes: attribute id → rows (column name → value); omitted = kept (same type) */
+  tables: z.record(z.string().max(40), z.unknown()).optional(),
 });
 
 // --- rules ---------------------------------------------------------------------------
@@ -139,6 +166,18 @@ export const ruleCondition = z.discriminatedUnion("level", [
       value: z.number().finite(),
     })
     .refine((c) => c.measure === "count" || c.sumAttrId, { message: "Für eine Summe ein Zahlen-Attribut wählen", path: ["sumAttrId"] }),
+  z
+    .object({
+      level: z.literal("table"),
+      type: typeCode,
+      attrId: objectIdHex,
+      filter: z.object({ column: z.string().trim().min(1).max(100), op: operator, value: ruleValue }).superRefine(checkRange).nullable(),
+      measure: z.enum(["count", "sum"]),
+      sumColumn: z.string().trim().max(100).nullable(),
+      op: countOperator,
+      value: z.number().finite(),
+    })
+    .refine((c) => c.measure === "count" || c.sumColumn, { message: "Für eine Summe eine Zahlen-Spalte wählen", path: ["sumColumn"] }),
 ]);
 
 export const ruleInput = z.object({

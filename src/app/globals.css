@@ -262,6 +262,8 @@ mark.ph-missing { background: var(--danger-bg); color: var(--danger); border-rad
 
 /* Left navigation + content (KundenJourneys) */
 .side-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; }
+/* Kundenanalyse und Selektionen: a wider left navigation (long Selektion names + ✎ / 🗑) */
+.side-layout-wide { grid-template-columns: 340px minmax(0, 1fr); }
 .side-col { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); overflow-y: auto; }
 .side-col .side-nav { position: static; max-height: none; overflow: visible; }
 .event-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 12px 0; }
@@ -569,3 +571,24 @@ mark.ph.ph-cond { background: color-mix(in srgb, #7048e8 14%, transparent); colo
 .feedback-item { padding: 10px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
 .feedback-item > .row { width: 100%; }
 @media (max-width: 800px) { .feedback-cols { grid-template-columns: 1fr; } }
+
+/* Kundenanalyse: selection | count + bar charts */
+.analysis-layout { display: grid; grid-template-columns: minmax(380px, 5fr) 7fr; gap: 16px; align-items: start; }
+.analysis-count { font-size: 15px; padding: 3px 10px; }
+.analysis-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.analysis-chart { margin: 0; border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.analysis-chart figcaption { margin-bottom: 4px; }
+.analysis-bar-row { display: grid; grid-template-columns: minmax(70px, 1.2fr) 2fr 88px; gap: 8px; align-items: center; font-size: 13px; }
+.analysis-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.analysis-bar-track { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.analysis-bar-track > span { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.analysis-bar-value { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .analysis-layout { grid-template-columns: 1fr; } }
+.analysis-group { grid-column: 1 / -1; margin: 8px 0 0; font-size: 15px; }
+
+/* table attributes of positions: row editor */
+.table-editor td { padding: 4px; }
+.table-editor input, .table-editor select { min-width: 90px; padding: 4px 6px; }
+
+/* «Kunden anzeigen»: a big dialog like the Kunden list */
+.customer-list-modal { max-width: min(1600px, 96vw); width: 96vw; max-height: 92vh; }

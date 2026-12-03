@@ -22,6 +22,7 @@ export const GET = route(async () => {
 export const POST = route(async (req: Request) => {
   await requireUser("admin");
   const input = await resolveAttributeSource(await readJson(req, sourcedAttributeInput));
+  if (input.list) throw new HttpError(400, "Tabellen gibt es nur bei Positionsattributen");
   const { customerAttributes } = await collections();
   const last = await customerAttributes.find().sort({ sort: -1 }).limit(1).next();
   const now = new Date();

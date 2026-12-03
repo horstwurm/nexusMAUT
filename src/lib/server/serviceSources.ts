@@ -1,6 +1,6 @@
 import "server-only";
 import { ObjectId } from "mongodb";
-import type { AttributeDef } from "@/lib/positions";
+import type { AttributeDef, TableColumn } from "@/lib/positions";
 import type { AttributeType } from "@/lib/typeAttributes";
 import { collections, type ServiceSource } from "./db";
 import { HttpError } from "./http";
@@ -9,7 +9,7 @@ import { HttpError } from "./http";
 // from a simple GET attribute of a service): definitions with source names, and
 // checking a source when an attribute is saved.
 
-type AttrDocLike = { _id: ObjectId; attribute: string; attributeType: AttributeType; options: string[]; service?: ServiceSource | null };
+type AttrDocLike = { _id: ObjectId; attribute: string; attributeType: AttributeType; options: string[]; service?: ServiceSource | null; list?: { columns: TableColumn[] } | null };
 
 /** Attribute docs → definitions, service sources with their names. */
 export async function toAttributeDefs(docs: AttrDocLike[]): Promise<AttributeDef[]> {
@@ -29,6 +29,7 @@ export async function toAttributeDefs(docs: AttrDocLike[]): Promise<AttributeDef
     attribute: d.attribute,
     attributeType: d.attributeType,
     options: d.options,
+    ...(d.list && { list: { columns: d.list.columns } }),
     ...(d.service && {
       service: {
         serviceId: d.service.serviceId.toHexString(),

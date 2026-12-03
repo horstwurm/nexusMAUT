@@ -42,6 +42,7 @@ export function AttributeFields({
   return (
     <>
       {defs.map((d) => {
+        if (d.list) return null; // a table: TableEditor
         const v = values[d.id];
         if (d.service) {
           // value from a service: read-only, fetched again when the record is saved

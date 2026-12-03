@@ -6,9 +6,10 @@ import { Fragment, useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { api, errorText } from "@/lib/client";
 import { labelOf } from "@/lib/domains";
-import type { AttributeDef, PositionValue } from "@/lib/positions";
+import type { AttributeDef, PositionValue, TableRow } from "@/lib/positions";
 import type { CustomerPosition, DomainValue, ServiceFetchedView } from "@/lib/types";
 import { AttrCell, AttrHeader, AttributeFields, formValues, type FormValue } from "./AttributeFields";
+import { formRows, TableEditor, TableView, type FormRow } from "./TableFields";
 import { Transactions } from "./Transactions";
 
 export type AttributesByType = Record<string, AttributeDef[]>;
@@ -147,9 +148,22 @@ export function Positions({ url, types, attributesByType, trxAttributesByType, p
                           </td>
                           <td className="num muted">{i + 1}</td>
                           <td className="mono small">{p.externalId || <span className="muted">–</span>}</td>
-                          {defs.map((d) => (
-                            <AttrCell key={d.id} def={d} value={p.values[d.id]} fetched={p.serviceFetched} />
-                          ))}
+                          {defs.map((d) =>
+                            d.list ? (
+                              <td key={d.id}>
+                                <button
+                                  type="button"
+                                  className="btn-link small"
+                                  onClick={() => toggle(p.id)}
+                                  title={open.has(p.id) ? `${d.attribute} schliessen` : `${d.attribute} öffnen`}
+                                >
+                                  {p.tables[d.id]?.length ?? 0} Zeile{(p.tables[d.id]?.length ?? 0) === 1 ? "" : "n"}
+                                </button>
+                              </td>
+                            ) : (
+                              <AttrCell key={d.id} def={d} value={p.values[d.id]} fetched={p.serviceFetched} />
+                            ),
+                          )}
                           {!defs.length && <td className="small muted">Typ ohne Positionsattribute</td>}
                           <SourceCells source={p.uploadSource} name={p.uploadName} date={p.uploadDate} />
                           <td>
@@ -186,6 +200,11 @@ export function Positions({ url, types, attributesByType, trxAttributesByType, p
                         {open.has(p.id) && (
                           <tr>
                             <td colSpan={cols} className="accordion-body">
+                              {defs
+                                .filter((d) => d.list)
+                                .map((d) => (
+                                  <TableView key={d.id} def={d} rows={p.tables[d.id]} />
+                                ))}
                               <Transactions
                                 url={`${url}/${p.id}/transactions`}
                                 defs={trxDefs}
@@ -212,15 +231,16 @@ export function Positions({ url, types, attributesByType, trxAttributesByType, p
           attributesByType={attributesByType}
           initialType={editing === "new" ? (choosable.length === 1 ? choosable[0].code : "") : editing.productServiceType}
           initialValues={editing === "new" ? {} : editing.values}
+          initialTables={editing === "new" ? {} : editing.tables}
           initialExternalId={editing === "new" ? "" : editing.externalId}
           originalType={editing === "new" ? undefined : editing.productServiceType}
           typeLocked={editing !== "new" && (editing.transactionCount ?? 0) > 0}
           fetched={editing === "new" ? undefined : editing.serviceFetched}
           onClose={() => setEditing(null)}
-          onSave={async (productServiceType, values, externalId) => {
+          onSave={async (productServiceType, values, externalId, tables) => {
             await api(editing === "new" ? url : `${url}/${editing.id}`, {
               method: editing === "new" ? "POST" : "PUT",
-              body: { externalId, productServiceType, values },
+              body: { externalId, productServiceType, values, tables },
             });
             setEditing(null);
             onChange(await api<CustomerPosition[]>(url));
@@ -292,6 +312,7 @@ export function PositionModal({
   attributesByType,
   initialType,
   initialValues,
+  initialTables = {},
   initialExternalId = "",
   originalType,
   typeLocked,
@@ -304,6 +325,8 @@ export function PositionModal({
   attributesByType: AttributesByType;
   initialType: string;
   initialValues: Record<string, PositionValue>;
+  /** rows of its table attributes (attribute id → rows) */
+  initialTables?: Record<string, TableRow[]>;
   /** the position's «ID» */
   initialExternalId?: string;
   /** the position's saved type – stays choosable even if inactive now */
@@ -313,12 +336,21 @@ export function PositionModal({
   /** when its «Service» attribute values were fetched */
   fetched?: ServiceFetchedView;
   onClose: () => void;
-  onSave: (productServiceType: string, values: Record<string, FormValue>, externalId: string) => Promise<void>;
+  onSave: (productServiceType: string, values: Record<string, FormValue>, externalId: string, tables: Record<string, FormRow[]>) => Promise<void>;
 }) {
   const [type, setType] = useState(initialType);
   const [externalId, setExternalId] = useState(initialExternalId);
   // form values by attribute id – kept across type switches, only the chosen type's are sent
   const [values, setValues] = useState<Record<string, FormValue>>(() => formValues(Object.values(attributesByType).flat(), initialValues));
+  // table rows by attribute id (all types – only the chosen type's are sent)
+  const [tables, setTables] = useState<Record<string, FormRow[]>>(() =>
+    Object.fromEntries(
+      Object.values(attributesByType)
+        .flat()
+        .filter((d) => d.list)
+        .map((d) => [d.id, formRows(d, initialTables[d.id])]),
+    ),
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const defs = attributesByType[type] ?? [];
@@ -327,14 +359,20 @@ export function PositionModal({
   return (
     <div className="modal-back" onClick={onClose}>
       <form
-        className="modal"
+        className={`modal${defs.some((d) => d.list) ? " modal-wide" : ""}`}
+        style={defs.some((d) => d.list) ? { maxWidth: 1040 } : undefined}
         onClick={(e) => e.stopPropagation()}
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
           setError(null);
           try {
-            await onSave(type, Object.fromEntries(defs.map((d) => [d.id, values[d.id] ?? null])), externalId);
+            await onSave(
+              type,
+              Object.fromEntries(defs.filter((d) => !d.list).map((d) => [d.id, values[d.id] ?? null])),
+              externalId,
+              Object.fromEntries(defs.filter((d) => d.list).map((d) => [d.id, tables[d.id] ?? []])),
+            );
           } catch (err) {
             setError(errorText(err));
             setBusy(false);
@@ -366,7 +404,12 @@ export function PositionModal({
         </label>
         {type && !defs.length && <Notice kind="warn">Dieser Typ hat keine Positionsattribute.</Notice>}
         <AttributeFields defs={defs} values={values} onChange={setValues} fetched={fetched} />
-        {defs.length > 0 && <p className="small muted">Leere Felder bleiben leer; mindestens ein Wert ist nötig.</p>}
+        {defs
+          .filter((d) => d.list)
+          .map((d) => (
+            <TableEditor key={d.id} def={d} rows={tables[d.id] ?? []} onChange={(rows) => setTables({ ...tables, [d.id]: rows })} />
+          ))}
+        {defs.length > 0 && <p className="small muted">Leere Felder bleiben leer, leere Tabellenzeilen fallen weg; mindestens ein Wert ist nötig.</p>}
         <div className="actions">
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen

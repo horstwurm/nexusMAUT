@@ -310,16 +310,38 @@ async function main() {
     ], { x: 8.3, y: 2.3, w: 4.45, rowH: 1.05 });
     s.addNotes("Jeder Datensatz zeigt seine Quelle: aus welchem Upload und von wann – oder «Manuell» erfasst.");
   }
-
-  // ======== 02 Selektionen ========
-  pres.addSection({ title: "Selektionen" });
   {
-    const s = content("Selektionen", "02 · Kunden Selektionen", "Die richtige Zielgruppe in Sekunden", "Bedingungen auf Kunde, Positionen und Transaktionen – alle oder mindestens eine erfüllt, mit den aktuellen Treffern.");
-    shot(s, "mau-rule-editor.png", { x: 0.6, y: 2.15, w: 5.3, h: 4.75 }, { caption: "«Sparer ohne Depot»: Sparkonto ja, Depot nein" });
-    await card(s, { x: 6.3, y: 2.25, w: 3.1, h: 2.15, ic: "calendar", title: "Zeit und Jahrestage", text: "«heute», Zeiträume, Geburtstag in den nächsten 30 Tagen." });
-    await card(s, { x: 9.6, y: 2.25, w: 3.15, h: 2.15, ic: "coins", title: "Summen und Anzahl", text: "Kartenumsatz der letzten 90 Tage ≥ CHF 1'000." });
-    await card(s, { x: 6.3, y: 4.6, w: 3.1, h: 2.15, ic: "bolt", title: "Service-Werte", text: "z.B. Bonitätsstufe A – wie jedes andere Attribut." });
-    await card(s, { x: 9.6, y: 4.6, w: 3.15, h: 2.15, ic: "eye", title: "Treffer vorab prüfen", text: "Die ersten Kunden sehen, bevor die Selektion gilt." });
+    const s = content("Kunden", "01 · Kunden", "Depots mit Wertschriften – im Depot, nicht daneben", "Eine Position kann eine Tabelle haben: das Depot hält seine Wertschriften, Kauf und Verkauf sind seine Transaktionen.");
+    shot(s, "mau-depot.png", { x: 0.6, y: 2.15, w: 7.9, h: 4.75 }, { caption: "Wertschriftendepot: Tabelle «Wertschriften» und die Käufe und Verkäufe" });
+    await features(s, [
+      ["layers", "Tabellen-Attribute mit eigenen Spalten – Titel, ISIN, Anzahl, Kurs, Wert; erfasst im Positionsdialog"],
+      ["send", "Kauf und Verkauf als Transaktionen des Depots – mit Titel, ISIN, Anzahl, Kurs und Betrag"],
+      ["filter", "Selektionen auf die Wertschriften: «hält Nestlé», «Summe Wert ≥ 500'000»"],
+      ["braces", "Im Brief: {{#Position.depot.Wertschriften}} … {{/…}} und die Summe des Depots"],
+    ], { x: 8.9, y: 2.3, w: 3.85, rowH: 1.1, size: 13.5 });
+    s.addNotes("Die Bestände kommen wie im Kernsystem als Liste pro Depot – im Upload als eigenes Blatt «Tabellen». Das gleiche Prinzip passt für Deckungen einer Versicherung oder Tranchen einer Hypothek.");
+  }
+
+  // ======== 02 Kundenanalyse und Selektionen ========
+  pres.addSection({ title: "Analyse & Selektionen" });
+  {
+    const s = content("Analyse & Selektionen", "02 · Kundenanalyse und Selektionen", "Die richtige Zielgruppe – und wer dahintersteckt", "Links die gespeicherten Selektionen, rechts für jede Auswahl: wie viele Kunden, wie alt, welche Produkte, welche Wertschriften.");
+    shot(s, "mau-analysis.png", { x: 0.6, y: 2.15, w: 8.3, h: 4.75 }, { caption: "Selektion «Hält Nestlé»: Alter, Anrede, Produkte und ihre Nestlé-Positionen" });
+    await features(s, [
+      ["filter", "Bedingungen auf Kunde, Positionen, Transaktionen und Wertschriften – alle oder mindestens eine erfüllt"],
+      ["eye", "Balkengrafiken zu jeder Auswahl – sofort, noch bevor etwas gespeichert ist"],
+      ["check", "Selektion anklicken, anpassen, speichern – oder löschen"],
+      ["route", "Gespeicherte Selektionen lassen sich Journeys zuweisen"],
+    ], { x: 9.3, y: 2.3, w: 3.45, rowH: 1.1, size: 13.5 });
+    s.addNotes("Bevor eine Kampagne startet, sieht das Marketing, wen sie trifft: Sind es die Richtigen? Wie verteilen sie sich? Erst dann wird die Auswahl als Selektion gespeichert.");
+  }
+  {
+    const s = content("Analyse & Selektionen", "02 · Kundenanalyse und Selektionen", "Jeder Kunde der Auswahl – mit allem, was er hat", "«Kunden anzeigen» öffnet die Liste der Auswahl: Kunde → Positionen → Transaktionen, wie in der Kundenübersicht.");
+    shot(s, "mau-analysis-customers.png", { x: 0.6, y: 2.15, w: 6.6, h: 4.75 }, { caption: "Die Kunden von «Hält Nestlé» mit ihren Positionen" });
+    await card(s, { x: 7.6, y: 2.25, w: 2.5, h: 2.15, ic: "calendar", title: "Zeiträume", text: "«heute», Jahrestage, Geburtstag in 30 Tagen." });
+    await card(s, { x: 10.25, y: 2.25, w: 2.5, h: 2.15, ic: "coins", title: "Summen", text: "Anzahl und Summen, z.B. Kartenumsatz 90 Tage ≥ CHF 1'000." });
+    await card(s, { x: 7.6, y: 4.6, w: 2.5, h: 2.15, ic: "layers", title: "Wertschriften", text: "«hält ISIN …», Summe Wert im Depot." });
+    await card(s, { x: 10.25, y: 4.6, w: 2.5, h: 2.15, ic: "bolt", title: "Service-Werte", text: "z.B. Bonitätsstufe A wie jedes Attribut." });
     s.addNotes("Selektionen werden immer frisch ausgewertet – wer heute dazugehört, ist morgen vielleicht nicht mehr dabei.");
   }
 

@@ -63,8 +63,9 @@ export function AttributesModal({
   newLabel: string;
   fallbackCount: number;
   onClose: (count: number) => void;
-  /** offer «Liste (Tabelle)» with own columns (service GET attributes) */
-  allowList?: boolean;
+  /** offer «Liste (Tabelle)» with own columns (service GET attributes, with a path in the answer) –
+   *  or "table": «Tabelle» with columns, rows entered per record (position attributes) */
+  allowList?: boolean | "table";
   /** offer «Service» – the value comes from a simple GET attribute of a service (customer / position / trx attributes) */
   allowService?: boolean;
   /** with «Werte aktualisieren» per service attribute (POST /api/service-attributes/refresh) */
@@ -171,7 +172,7 @@ export function AttributesModal({
                         </>
                       ) : a.list ? (
                         <>
-                          <span className="badge badge-accent">Liste</span>{" "}
+                          <span className="badge badge-accent">{allowList === "table" ? "Tabelle" : "Liste"}</span>{" "}
                           <span className="small muted">
                             {a.list.columns.length} Spalte{a.list.columns.length === 1 ? "" : "n"}
                           </span>
@@ -282,6 +283,7 @@ export function AttributesModal({
                   attributeType: draft.attributeType,
                   options: draft.attributeType === "list" ? optionList : [],
                   ...(allowList && { list: null }),
+                  // (also turns a table back into a simple attribute)
                   ...(allowService && { service: null }),
                 };
             const ok = await act(() => api(draft.id ? `${base}/${draft.id}` : base, { method: draft.id ? "PUT" : "POST", body }));
@@ -318,7 +320,7 @@ export function AttributesModal({
                     {ATTRIBUTE_TYPES[t]} ({t})
                   </option>
                 ))}
-                {allowList && <option value={LIST_VALUE}>Liste (Tabelle mit Spalten)</option>}
+                {allowList && <option value={LIST_VALUE}>{allowList === "table" ? "Tabelle (Zeilen mit Spalten, z.B. Wertschriften)" : "Liste (Tabelle mit Spalten)"}</option>}
                 {allowService && <option value={SERVICE_VALUE}>Service (Wert von einem Service)</option>}
               </select>
             </label>
@@ -362,11 +364,18 @@ export function AttributesModal({
           )}
           {draft.isList && (
             <>
-              <label className="field" style={{ maxWidth: 420 }}>
-                <span>Pfad in der Antwort</span>
-                <input type="text" className="mono" maxLength={200} value={draft.path} onChange={(e) => setDraft({ ...draft, path: e.target.value })} placeholder="optional, z.B. portfolio.items" />
-                <span className="hint">Leer = die Liste steht unter dem Attributnamen, z.B. {"{ \"Wertschriften\": [ … ] }"}</span>
-              </label>
+              {allowList === "table" ? (
+                <p className="small muted">
+                  Eine Tabelle hat pro Position beliebig viele Zeilen mit diesen Spalten – z.B. die Wertschriften eines Depots (Titel, ISIN, Anzahl, Kurs, Wert).
+                  Spalten umbenennen: bereits erfasste Werte der alten Spalte werden nicht mehr angezeigt.
+                </p>
+              ) : (
+                <label className="field" style={{ maxWidth: 420 }}>
+                  <span>Pfad in der Antwort</span>
+                  <input type="text" className="mono" maxLength={200} value={draft.path} onChange={(e) => setDraft({ ...draft, path: e.target.value })} placeholder="optional, z.B. portfolio.items" />
+                  <span className="hint">Leer = die Liste steht unter dem Attributnamen, z.B. {"{ \"Wertschriften\": [ … ] }"}</span>
+                </label>
+              )}
               <div className="field">
                 <span>Spalten</span>
                 <div className="table-wrap">
@@ -481,6 +490,7 @@ export function TypeAttributesModal({ type, kind, onClose }: { type: DomainValue
       fallbackCount={type.attributeCounts?.[kind] ?? 0}
       onClose={onClose}
       allowService
+      allowList={kind === "position" ? "table" : undefined}
       refreshKind={kind}
     />
   );

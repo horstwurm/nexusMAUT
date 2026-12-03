@@ -23,8 +23,13 @@ kreditkarte;Kreditkarte;Transaktion;Betrag;num;
 depot;Wertschriftendepot;Position;Depotnummer;alpha;
 depot;Wertschriftendepot;Position;Depotwert;num;
 depot;Wertschriftendepot;Position;Strategie;list;Einkommen|Ausgewogen|Wachstum
+depot;Wertschriftendepot;Position;Wertschriften;tabelle;Titel:alpha|ISIN:alpha|Anzahl:num|Kurs:num|Wert:num
+depot;Wertschriftendepot;Transaktion;Art;list;Kauf|Verkauf
 depot;Wertschriftendepot;Transaktion;Datum;date;
 depot;Wertschriftendepot;Transaktion;Titel;alpha;
+depot;Wertschriftendepot;Transaktion;ISIN;alpha;
+depot;Wertschriftendepot;Transaktion;Anzahl;num;
+depot;Wertschriftendepot;Transaktion;Kurs;num;
 depot;Wertschriftendepot;Transaktion;Betrag;num;
 hypothek;Hypothek;Position;Betrag;num;
 hypothek;Hypothek;Position;Zinssatz %;num;
